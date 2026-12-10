@@ -39,7 +39,7 @@
     "@11ty/eleventy-navigation": "^1.0.5",
     "@11ty/eleventy-plugin-rss": "^3.0.0",
     "@11ty/eleventy-plugin-syntaxhighlight": "^5.0.0",
-    "@fontsource/roboto-mono": "5.3.0",
+    "@fontsource/roboto-mono": "5.3.1",
     "@playwright/test": "1.64.1",
     "@quasibit/eleventy-plugin-sitemap": "^2.2.0",
     "luxon": "^3.4.2",
