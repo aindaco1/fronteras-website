@@ -1,3 +1,6 @@
+import assert from "node:assert/strict";
+import { parseHTML } from "linkedom";
+import { auditPageMetadata } from "../shared/dust-wave-platform/packages/test-core/src/page-metadata.js";
 import { access, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -138,8 +141,18 @@ const textFiles = buildFiles.filter((file) =>
   textExtensions.has(path.extname(file).toLowerCase())
 );
 
+const { url: site } = JSON.parse(await readFile(path.join(projectRoot, "src/_data/metadata.json"), "utf8"));
 for (const htmlFile of htmlFiles) {
   const contents = await readFile(htmlFile, "utf8");
+  const { document } = parseHTML(contents);
+  if (!document.querySelector('meta[http-equiv="refresh"]')) {
+    assert.deepEqual(auditPageMetadata(document, htmlFile, {}), []);
+    const meta = key => document.querySelector(`meta[property="og:image:${key}"]`)?.getAttribute("content");
+    const image = new URL(document.querySelector('meta[property="og:image"]').getAttribute("content"));
+    assert.equal(image.origin, site, htmlFile);
+    await access(path.join(outputDirectory, decodeURI(image.pathname)));
+    assert.ok(Number(meta("width")) > 0 && Number(meta("height")) > 0, htmlFile);
+  }
 
   for (const value of [
     "/css/all.min.css",
