@@ -3,29 +3,32 @@
   <head>
   
     <meta charset="utf-8">
-    <title>{{ renderData.title or title or metadata.title }}</title>
-    <meta name="Description" content="{{ renderData.description or description or metadata.description }}">
+    {% set pageDescription = renderData.description or description or metadata.description %}
+    {% set pageTitle = renderData.title or title or metadata.title %}
+    <title>{{ pageTitle | escape }}</title>
+    <meta name="Description" content="{{ pageDescription | escape }}">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta itemprop="name" content="{{ renderData.title or title or metadata.title }}">
-<meta itemprop="description" content="{{ renderData.description or description or metadata.description }}">
-{% if renderData.ogImage or ogImage or renderData.image or image or metadata.image %}
-  <meta itemprop="image" content="{{ renderData.ogImage or ogImage or renderData.image or image or metadata.image }}">
-  <meta property="og:image" content="{{ renderData.ogImage or ogImage or renderData.image or image or metadata.image }}" />
-  <meta name="twitter:image" content="{{ renderData.ogImage or ogImage or renderData.image or image or metadata.image }}">
-  {% else %}
-    <meta itemprop="image" content="/img/site/bigbend.jpg">
-    <meta property="og:image" content="/img/site/bigbend.jpg" />
-    <meta name="twitter:image" content="/img/site/bigbend.jpg">
-{% endif %}
-
+<meta itemprop="name" content="{{ pageTitle | escape }}">
+<meta itemprop="description" content="{{ pageDescription | escape }}">
+{% set previewPath = renderData.ogImage or ogImage or renderData.image or image or metadata.image or "/img/site/bigbend.jpg" %}
+{% set previewSize = previewPath | imageSize %}
+{% set previewUrl = metadata.url + previewPath %}
+{% set previewAlt = renderData.imageAlt or imageAlt or pageTitle %}
+<meta itemprop="image" content="{{ previewUrl }}">
+<meta property="og:image" content="{{ previewUrl }}">
+<meta property="og:image:width" content="{{ previewSize.width }}">
+<meta property="og:image:height" content="{{ previewSize.height }}">
+<meta property="og:image:alt" content="{{ previewAlt | escape }}">
+<meta name="twitter:image" content="{{ previewUrl }}">
+<meta name="twitter:image:alt" content="{{ previewAlt | escape }}">
 <link rel="canonical" href="{{ metadata.url }}{{ page.url }}" />
 <meta property="og:url" content="{{ metadata.url }}{{ page.url }}" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="{{ renderData.title or title or metadata.title }}" />
-<meta property="og:description" content="{{ renderData.description or description or metadata.description }}" />
+<meta property="og:title" content="{{ pageTitle | escape }}" />
+<meta property="og:description" content="{{ pageDescription | escape }}" />
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{{ renderData.title or title or metadata.title }}">
-<meta name="twitter:description" content="{{ renderData.description or description or metadata.description }}">
+<meta name="twitter:title" content="{{ pageTitle | escape }}">
+<meta name="twitter:description" content="{{ pageDescription | escape }}">
 {% if noindex %}<meta name="robots" content="noindex, follow">{% endif %}
     <style>
       @font-face {
