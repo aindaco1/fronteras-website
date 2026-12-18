@@ -18,6 +18,16 @@ for (const entry of pages) {
       .filter(node => node.getBoundingClientRect().right > node.parentElement.getBoundingClientRect().right + 1)
       .map(node => node.innerText))).toEqual([]);
     expect(errors).toEqual([]);
+    if (['coyote', 'by-boat'].includes(entry.id)) {
+      const bar = page.locator('.festival-share .dw-share-bar');
+      await expect(bar.locator(':scope > *')).toHaveCount(10);
+      const share = new URL(await bar.locator('[data-network=x]').getAttribute('href'));
+      expect(share.searchParams.get('url')).toBe('https://fronterasmicrofilm.com' + entry.path);
+      expect(await bar.locator(':scope > *').evaluateAll(controls => controls.every(node => {
+        const r = node.getBoundingClientRect();
+        return r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= innerWidth;
+      }))).toBe(true);
+    }
     const grid = page.locator('.grid');
     if (await grid.count()) {
       await expect(page.locator('.grid-col .grid-item').first()).toBeVisible();

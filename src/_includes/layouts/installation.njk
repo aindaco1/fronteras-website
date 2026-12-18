@@ -10,6 +10,7 @@ useColcade: true
     <img src="{{ heroImage }}" alt="{{ title }}" class="post-hero installation-hero" fetchpriority="high">
     </br>
     {{ bodyContent | safe }}
+    {% include "components/share.njk" %}
   </div>
 
   </br>

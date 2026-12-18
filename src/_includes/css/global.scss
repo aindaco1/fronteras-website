@@ -1190,3 +1190,30 @@ iframe {
     padding-left: 0 !important;
   }
 }
+
+.festival-share {
+  border-block: 2px solid $line-color;
+  margin: 2rem auto;
+  padding-block: .6rem;
+  color: $base-text;
+  font: bold 1rem "Roboto Mono", monospace;
+  text-align: center;
+  --share-surface: #{$background-color};
+  --share-ink: #{$line-color};
+
+  .dw-share-bar > :is(button, a) {
+    min-width: 44px;
+    color: inherit;
+    background: transparent;
+
+    &:hover, &:focus-visible {
+      opacity: 1;
+      background: $neon-turquoise;
+    }
+  }
+
+  .dw-share-picker {
+    box-shadow: 5px 5px $shadow;
+    input { min-width: 0; }
+  }
+}
