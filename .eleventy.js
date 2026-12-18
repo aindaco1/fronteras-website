@@ -59,6 +59,16 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.watchIgnores.add("**/.DS_Store");
 
   eleventyConfig.setDataDeepMerge(true);
+  const shell = "./shared/dust-wave-platform/packages/site-shell/src/";
+  require(shell + "share-links-browser.js");
+  eleventyConfig.addFilter("shareLinks", (url, title) =>
+    globalThis.DustWaveShareLinks.createShareLinks({ url, title }));
+  for (const name of ["share-links-browser.js", "share-bar-browser.js", "share-icons.svg", "share-bar.css", "share.js"]) {
+    const source = name === "share.js" ? "src/_includes/js/" + name : shell + name;
+    const path = "/assets/share/" + contentHash(source) + "/" + name;
+    eleventyConfig.addPassthroughCopy({ [source]: path.slice(1) });
+    assetPaths[name] = path;
+  }
   eleventyConfig.addGlobalData("assetPaths", assetPaths);
 
   eleventyConfig.addLayoutAlias("post", "layouts/post.njk");

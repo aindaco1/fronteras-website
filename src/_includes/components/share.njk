@@ -1,0 +1,11 @@
+{% set address = metadata.url + page.url %}
+{% set caption = (renderData.title or title) + " — " + metadata.title %}
+{% set links = address | shareLinks(caption) %}
+<link rel="stylesheet" href="{{ assetPaths['share-bar.css'] }}">
+<div class="festival-share" role="group" aria-label="Share" data-icons="{{ assetPaths['share-icons.svg'] }}"
+     data-title="{{ caption | escape }}" data-url="{{ address | escape }}">
+  <noscript><a href="{{ links.bluesky | escape }}">Bluesky</a> · <a href="{{ links.facebook | escape }}">Facebook</a> · <!--email_off--><a href="{{ links.email | escape }}">Email</a><!--/email_off--></noscript>
+</div>
+{% for script in ["share-links-browser.js", "share-bar-browser.js", "share.js"] %}
+<script src="{{ assetPaths[script] }}" data-cfasync="false" defer></script>
+{% endfor %}

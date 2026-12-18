@@ -152,3 +152,10 @@ Fetch/prune remote-tracking references, then remove only branches whose work is
 confirmed merged and which are not used by another worktree. Leave the checkout
 on synchronized `main`. Untracked source files are not build output; inspect or
 archive them before removing anything.
+
+## Public sharing
+
+Film, installation and post layouts use the same share component. Site Shell
+builds the fallback links and enhances the canonical URL with native sharing,
+copy and social destinations. Eleventy fingerprints each local script, icon
+sprite and stylesheet. The existing page artwork remains the social preview.

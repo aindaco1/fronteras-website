@@ -14,6 +14,7 @@ layout: layouts/base.njk
 <hr>
 
 {{ content | safe }}
+    {% include "components/share.njk" %}
 <div style="height:150px;"></div>
 <p><a href="{{ '/' | url }}">← Home</a></p>
 <p><a href="{{ '/posts/' | url }}">Blog Archive</a></p>
