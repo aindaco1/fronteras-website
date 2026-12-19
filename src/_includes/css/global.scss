@@ -1192,6 +1192,12 @@ iframe {
 }
 
 .festival-share {
+  --share-display: Sega, Arial, sans-serif;
+  --share-weight: 100;
+  --share-corner: 0;
+  --share-radius: 0;
+  --share-action: black;
+  --share-on-action: #6fcae7;
   border-block: 2px solid $line-color;
   margin: 2rem auto;
   padding-block: .6rem;
