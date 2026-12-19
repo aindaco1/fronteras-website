@@ -20,7 +20,7 @@ for (const entry of pages) {
     expect(errors).toEqual([]);
     if (['coyote', 'by-boat'].includes(entry.id)) {
       const bar = page.locator('.festival-share .dw-share-bar');
-      await expect(bar.locator(':scope > *')).toHaveCount(10);
+      await expect(bar.locator(':scope > *')).toHaveCount(11);
       const share = new URL(await bar.locator('[data-network=x]').getAttribute('href'));
       expect(share.searchParams.get('url')).toBe('https://fronterasmicrofilm.com' + entry.path);
       expect(await bar.locator(':scope > *').evaluateAll(controls => controls.every(node => {

@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 test('Platform and Test Core remain pinned together', () => {
   assertConsumerPin({
     root: fileURLToPath(new URL('../', import.meta.url)),
-    expectedCommit: '9896d00f06027e77a16f2a703115f39eef1c8916',
-    packages: { 'site-shell': '0.9.0', 'test-core': '0.9.0', 'worker-core': '0.23.0' },
+    expectedCommit: 'abdff82bf5fea872cd8e249a5ca01e8e12b6cc56',
+    packages: { 'site-shell': '0.10.1', 'test-core': '0.9.0', 'worker-core': '0.23.0' },
     lockfiles: [{ path: 'package-lock.json', packages: { 'node_modules/@playwright/test': '1.64.1' } }],
   });
 });
