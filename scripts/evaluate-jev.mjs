@@ -51,7 +51,7 @@ export async function prepareCases(root = '.') {
 export async function evaluate(cases, { call, persist = async () => {} } = {}) {
   const budget = validatePlan(cases);
   const metadata = { corpusSha256: hash(JSON.stringify(cases)), policySha256: hash(JSON.stringify(fixture)),
-    platformCommit: 'abdff82bf5fea872cd8e249a5ca01e8e12b6cc56', testCoreVersion: '0.9.0',
+    platformCommit: '5009d9deea1d9d3a958d00e6ccbc2786f9fdd2e1', testCoreVersion: '0.9.0',
     labelProvenance: fixture.labelProvenance, budget, visualJudgment: false };
   let latest;
   let attempts = 0;
