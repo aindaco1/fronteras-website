@@ -7,7 +7,7 @@
     "build:ci": "node scripts/optimize-media.mjs --check && npm run build && node scripts/optimize-media.mjs && npm run test:performance:ci",
     "clean": "rm -rf dev docs",
     "clean:artifacts": "npm run clean && rm -rf playwright-report test-results .cache/jev .cache/jev-candidates",
-    "sass": "sass --style=compressed --no-source-map src/_includes/css/index.scss src/_includes/css/index.css",
+    "sass": "sass --fatal-deprecation=import --style=compressed --no-source-map src/_includes/css/index.scss src/_includes/css/index.css",
     "start": "node scripts/start.js",
     "test": "node --test tests/*.test.mjs",
     "test:visual": "playwright test",
@@ -35,9 +35,9 @@
   },
   "homepage": "/",
   "devDependencies": {
-    "@11ty/eleventy": "^3.1.7",
+    "@11ty/eleventy": "^3.2.0",
     "@11ty/eleventy-navigation": "^1.0.5",
-    "@11ty/eleventy-plugin-rss": "^3.0.0",
+    "@11ty/eleventy-plugin-rss": "^4.0.1",
     "@11ty/eleventy-plugin-syntaxhighlight": "^5.0.0",
     "@fontsource/roboto-mono": "5.3.1",
     "@playwright/test": "1.64.1",
@@ -50,5 +50,10 @@
     "npm-run-all": "^4.1.5",
     "sass": "^2.2.0",
     "sharp": "^0.35.3"
+  },
+  "overrides": {
+    "linkedom": {
+      "htmlparser2@10": "^11.0.0"
+    }
   }
 }

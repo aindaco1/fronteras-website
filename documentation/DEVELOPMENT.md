@@ -14,6 +14,12 @@ npm start
 
 The site is available at http://localhost:8080/ with Sass and Eleventy watching for changes. The development server writes lightweight generated pages to `dev/` and serves large passthrough assets directly from `src/`.
 
+The metadata checks use LinkeDOM. The npm override in [package.json](../package.json)
+replaces its `htmlparser2` 10 dependency with Eleventy's version 11 so both use
+patched `domutils`. When LinkeDOM updates its parser, try removing the override,
+refresh the lockfile, and verify with `npm ci`, `npm ls htmlparser2 domutils`,
+`npm audit`, and `npm run build`.
+
 The [development runner](../scripts/start.js) removes both `dev/` and `docs/` at startup and shutdown, including Ctrl-C and normal termination. Source files and compiled local CSS remain under `src/`.
 
 ## Commands and Output
@@ -87,7 +93,9 @@ not modify media; optimization remains restricted to CI.
 ### Code Conventions
 
 - Use two-space indentation, UTF-8, LF line endings, a final newline, and no trailing whitespace, as specified in [.editorconfig](../.editorconfig).
-- Use `math.div()` from `sass:math` for Sass division.
+- Load Sass modules with `@use`. The compiler rejects deprecated Sass `@import` rules.
+  Keep the cascade order in `index.scss` and load shared values with `@use "variables" as theme;`
+  in each module that needs them. Use `math.div()` from `sass:math` for division.
 - Use Luxon through the `readableDate` and `htmlDateString` filters. Format display dates as `dd LLL yyyy` in UTC.
 - Reuse the existing layouts and components. Use Colcade for two-column masonry grids and initialize it inside `window.addEventListener('load', ...)`.
 - When adding CMS fields, update `.pages.yml`, the relevant layout or collection logic, and the corresponding section of the CMS guide together. Check existing entries as well as newly created content. Adding a festival year also requires reviewing Eleventy's year-specific collections and the pages that consume them.

@@ -1,4 +1,4 @@
-@import "variables.scss";
+@use "variables" as theme;
 
 /* -------------------- Nav -------------------- */
 
@@ -20,7 +20,7 @@
   float: left;
   font-family: Arial, Helvetica, sans-serif;
   font-weight: 600;
-  color: $line-color;
+  color: theme.$line-color;
   margin: 0.6rem 0; /* 16px /16 */
   font-size: 1.45em; /* 16px /16 */
   text-decoration: none;
@@ -30,8 +30,8 @@
 }
 .home :hover {
   text-decoration: none;
-  color: $background-color;
-  background-color: $line-color;
+  color: theme.$background-color;
+  background-color: theme.$line-color;
   transition: 0.1s;
 }
 .navbar .logodiv {
@@ -43,8 +43,8 @@
 
 .navbar .logodiv {
   a:hover {
-    background-color: $line-color;
-    color: $background-color;
+    background-color: theme.$line-color;
+    color: theme.$background-color;
   }
 }
 
@@ -52,7 +52,7 @@
   text-decoration: none;
   display: inline-block;
   padding: 1rem 0.7rem;
-  color: $base-text;
+  color: theme.$base-text;
   background: none;
   font-family: Arial, Helvetica, sans-serif;
   font-weight: 300;
@@ -61,18 +61,18 @@
 }
 
 .nav-item:hover {
-  color: $background-color;
-  background-color: $line-color;
+  color: theme.$background-color;
+  background-color: theme.$line-color;
   transition: 0.2s;
 }
 .nav-item-active {
   text-decoration: none;
   color: white;
-  background-color: $line-color;
+  background-color: theme.$line-color;
 }
 
 .nav-item-active:hover {
-  background-color: $dark-grey;
+  background-color: theme.$dark-grey;
 }
 
 .site-icon {
@@ -112,8 +112,8 @@
 }
 
 .artist-icon:hover {
-  color: $background-color;
-  background-color: $line-color;
+  color: theme.$background-color;
+  background-color: theme.$line-color;
   transition: 0.2s;
 }
 
@@ -139,7 +139,7 @@
 
 .navbar .icon {
   display: none;
-  color: $line-color;
+  color: theme.$line-color;
   background: none;
   border: 0;
   min-width: 0;
@@ -151,7 +151,7 @@
   color: white;
   -webkit-transition: all 0.2s;
   transition: all 0.2s;
-  background-color: $line-color;
+  background-color: theme.$line-color;
   opacity: 1;
   a {
     color: "white";
@@ -212,17 +212,17 @@
 
 /* Track */
 ::-webkit-scrollbar-track {
-  background-color: $background-color;
+  background-color: theme.$background-color;
 }
 
 /* Handle */
 ::-webkit-scrollbar-thumb {
-  background: $base-text;
+  background: theme.$base-text;
 }
 
 /* Handle on hover */
 ::-webkit-scrollbar-thumb:hover {
-  background: $dark-grey;
+  background: theme.$dark-grey;
 }
 
 /* -------------------- Manga Panel Utilities -------------------- */
@@ -243,7 +243,7 @@
 }
 
 .mangapaper {
-  background-color: $translucent-grey;
+  background-color: theme.$translucent-grey;
 }
 
 .mangacontent {
@@ -374,13 +374,13 @@
   grid-row-end: 3;
   width: 100%;
   min-height: 100px;
-  background-color: $dark-grey;
+  background-color: theme.$dark-grey;
   h1,
   h2,
   h3,
   i,
   p {
-    color: $background-color;
+    color: theme.$background-color;
     padding: 1rem;
   }
 }
@@ -406,7 +406,7 @@
   }
   a {
     padding: 0 10px;
-    background-color: $accent-one;
+    background-color: theme.$accent-one;
     color: black;
   }
   a:hover {
@@ -443,7 +443,7 @@
     background: none;
     padding: 0;
     i {
-      color: $background-color;
+      color: theme.$background-color;
       padding: 0.5rem;
       min-height: 30px;
       font-size: 1.5rem;
@@ -454,7 +454,7 @@
     padding: 0;
     background: none;
     i {
-      color: $accent-two;
+      color: theme.$accent-two;
       transition: 0.2s;
     }
   }
@@ -522,7 +522,7 @@
 
 /* -------------------- Disqus Styling -------------------- */
 #disqus_thread {
-  background-color: $background-color;
+  background-color: theme.$background-color;
   padding: 20px;
   margin-bottom: 150px;
 }
