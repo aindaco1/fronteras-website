@@ -1,5 +1,6 @@
 @use "sass:math";
-@import "variables.scss";
+@use "variables" as theme;
+
 /* -------------------- Typography Treatments -------------------- */
 
 h1 {
@@ -32,8 +33,8 @@ body {
 
 a {
   text-decoration: none;
-  color: $background-color;
-  background-color: $line-color;
+  color: theme.$background-color;
+  background-color: theme.$line-color;
 }
 
 a:has(img) {
@@ -47,7 +48,7 @@ a:has(img):hover {
 }
 
 a:has(h1) {
-  color: $line-color;
+  color: theme.$line-color;
 }
 
 a:has(h1):hover {
@@ -541,13 +542,13 @@ body {
     bottom: 40%;
     left: 1.5vw;
     margin: 0;
-    background-color: $translucent-grey;
+    background-color: theme.$translucent-grey;
     z-index: -5;
   }
 }
 
 .subtitle {
-  border-bottom: 5px double $line-color;
+  border-bottom: 5px double theme.$line-color;
   width: 100%;
   height: auto;
   margin: 10px auto 10px;
@@ -675,8 +676,8 @@ main {
 }
 
 .btn-1 {
-  border: 3px solid $line-color;
-  color: $line-color;
+  border: 3px solid theme.$line-color;
+  color: theme.$line-color;
 }
 
 .btn-1e {
@@ -688,7 +689,7 @@ main {
   height: 0;
   top: 50%;
   left: 50%;
-  background: $line-color;
+  background: theme.$line-color;
   opacity: 0;
   -webkit-transform: translateX(-50%) translateY(-50%) rotate(45deg);
   -moz-transform: translateX(-50%) translateY(-50%) rotate(45deg);
@@ -828,7 +829,7 @@ main {
   grid-template-columns: 1fr;
   grid-template-rows: auto 1fr auto;
   div:first-child {
-    border: 3px solid $line-color;
+    border: 3px solid theme.$line-color;
     border-radius: 5px;
     -webkit-box-shadow: 1px 1px 3px 1px rgba(0, 0, 0, 0.5);
     -moz-box-shadow: 1px 1px 3px 1px rgba(0, 0, 0, 0.5);
@@ -844,11 +845,11 @@ main {
     box-shadow: 1px 1px 3px 1px rgba(0, 0, 0, 0.5);
     h1 {
       padding-left: 10px;
-      color: $line-color;
+      color: theme.$line-color;
     }
     h1:hover {
       color: white;
-      background-color: $line-color;
+      background-color: theme.$line-color;
       transition: 0.3s;
     }
   }
@@ -889,7 +890,7 @@ main {
   margin: 30px auto 30px;
   background: none;
   h1 {
-    color: $line-color;
+    color: theme.$line-color;
     position: absolute;
     margin: 10px;
     font-size: 3rem;
@@ -901,7 +902,7 @@ main {
   p {
     top: 150px;
     position: relative;
-    color: $line-color;
+    color: theme.$line-color;
   }
   img {
     border-radius: 5px;
@@ -1198,14 +1199,14 @@ iframe {
   --share-radius: 0;
   --share-action: black;
   --share-on-action: #6fcae7;
-  border-block: 2px solid $line-color;
+  border-block: 2px solid theme.$line-color;
   margin: 2rem auto;
   padding-block: .6rem;
-  color: $base-text;
+  color: theme.$base-text;
   font: bold 1rem "Roboto Mono", monospace;
   text-align: center;
   --share-surface: #{$background-color};
-  --share-ink: #{$line-color};
+  --share-ink: #{theme.$line-color};
 
   .dw-share-bar > :is(button, a) {
     min-width: 44px;
@@ -1214,12 +1215,12 @@ iframe {
 
     &:hover, &:focus-visible {
       opacity: 1;
-      background: $neon-turquoise;
+      background: theme.$neon-turquoise;
     }
   }
 
   .dw-share-picker {
-    box-shadow: 5px 5px $shadow;
+    box-shadow: 5px 5px theme.$shadow;
     input { min-width: 0; }
   }
 }
