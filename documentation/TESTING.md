@@ -196,3 +196,11 @@ The integration was subsequently merged in
 [Build and Deploy run 35959540256](https://github.com/aindaco1/fronteras-website/actions/runs/35959540256)
 passed the optimized build, Pages deployment, cache-rule synchronization, purge,
 and live asset-cache checks for commit `a53f3d9`.
+
+## Sponsor inquiry checks
+
+After `npm ci --prefix workers/forms` and `npx playwright install chromium --only-shell`,
+use `npm run test:forms` for the enabled build, isolated Worker and browser checks.
+Run `npm run check --prefix workers/forms` for the dependency audit and Wrangler
+dry run. Run `npm test`, `npm run build` and `npm run test:visual:container` for
+the default site. See [FORMS.md](FORMS.md) for local review and rollback.

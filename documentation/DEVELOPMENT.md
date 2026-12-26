@@ -2,6 +2,11 @@
 
 For developers maintaining the Fronteras website. See [CMS-GUIDE.md](CMS-GUIDE.md) for content editing and [CONTRIBUTING.md](../CONTRIBUTING.md) for documentation conventions.
 
+## Sponsor form
+
+See [FORMS.md](FORMS.md) for local review, Worker access, hosting and rollback.
+The website keeps the original Formspree route until `SPONSOR_FORMS=true`.
+
 ## Local Setup
 
 Use Node.js 24 to match the [GitHub Actions workflow](../.github/workflows/build-deploy.yml). From the repository root:

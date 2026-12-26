@@ -69,6 +69,22 @@ module.exports = function (eleventyConfig) {
     eleventyConfig.addPassthroughCopy({ [source]: path.slice(1) });
     assetPaths[name] = path;
   }
+  const sponsorForms = process.env.SPONSOR_FORMS === "true";
+  eleventyConfig.addGlobalData("sponsorForms", sponsorForms);
+  if (sponsorForms || process.env.SPONSOR_ADMIN === 'true') {
+    const files = [
+      "src/_includes/js/sponsor.js",
+      "src/_includes/js/sponsor-admin.js",
+      "src/_includes/js/sponsor-fields.js",
+      "shared/dust-wave-platform/packages/form-core/src/contract.js",
+      "shared/dust-wave-platform/packages/admin-shell/src/turnstile-browser.js"
+    ];
+    assetPaths.forms = "/assets/forms/" + createHash("sha256")
+      .update(files.map(contentHash).join(":")).digest("hex").slice(0, 12) + "/";
+    for (const source of files) {
+      eleventyConfig.addPassthroughCopy({ [source]: assetPaths.forms.slice(1) + source.split("/").pop() });
+    }
+  }
   eleventyConfig.addGlobalData("assetPaths", assetPaths);
 
   eleventyConfig.addLayoutAlias("post", "layouts/post.njk");

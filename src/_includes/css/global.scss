@@ -962,6 +962,61 @@ input {
   min-width: 250px;
 }
 
+.footerseating:has(.sponsor-inquiry, .sponsor-admin) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sponsor-inquiry, .sponsor-admin {
+  overflow-wrap: anywhere;
+  padding-bottom: 2rem;
+  input, textarea, select {
+    display: block;
+    box-sizing: border-box;
+    padding: .55rem;
+    margin: .45rem 0 1rem;
+    min-width: 0;
+    width: min(100%, 30rem);
+    font: inherit;
+  }
+  input[type="checkbox"] { display: inline; width: auto; }
+  button {
+    min-height: 44px;
+    padding: .55rem 1rem;
+    margin: .4rem .45rem .5rem 0;
+    color: black;
+    background: transparent;
+    border: 2px solid black;
+    font-weight: bold;
+    &[type="submit"], &.sponsor-primary { color: #39ff14; background: black; }
+    &:focus-visible { outline-color: black; }
+  }
+  [aria-invalid="true"] { outline: 3px solid #960000; }
+  label { display: block; }
+  input, textarea, select { border: 1px solid black; border-radius: 0; }
+  textarea { resize: vertical; }
+  h2 { margin-top: 2rem; }
+  button:disabled { opacity: .55; cursor: default; }
+  fieldset { min-width: 0; padding: 1rem; margin: 1rem 0; }
+  legend, dt { font-weight: bold; }
+  dd { white-space: pre-wrap; margin: .5rem 0 1.25rem; }
+  details { padding-block: .65rem; border-top: 1px solid; }
+  summary { cursor: pointer; }
+  [role="status"] { white-space: pre-wrap; }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+}
+.sponsor-admin {
+  padding-top: 3rem;
+  .sponsor-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 2rem;
+    align-items: start;
+  }
+  .sponsor-preview { border: 1px solid; padding: 1rem; min-width: 0; }
+  @media only screen and (min-width: 960px) {
+    .sponsor-preview { position: sticky; top: 1rem; max-height: calc(100vh - 5rem); overflow: auto; }
+  }
+}
+
 /* ------------------- Post Hero ---------------------- */
 .artist-statement {
   font-style: italic;

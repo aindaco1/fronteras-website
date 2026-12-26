@@ -3,6 +3,7 @@
   <head>
   
     <meta charset="utf-8">
+    {% if privateAdmin %}<meta name="robots" content="noindex,nofollow">{% endif %}
     {% set pageDescription = renderData.description or description or metadata.description %}
     {% set pageTitle = renderData.title or title or metadata.title %}
     <title>{{ pageTitle | escape }}</title>

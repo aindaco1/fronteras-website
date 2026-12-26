@@ -1,0 +1,18 @@
+name = "fronteras-forms"
+main = "src/index.js"
+compatibility_date = "2026-09-07"
+workers_dev = false
+preview_urls = false
+
+[vars]
+SITE_BASE = "https://fronterasmicrofilm.com"
+FORM_EMAILS_ENABLED = "false"
+
+# Supply the independent database_id and same-host API routes at release.
+[[d1_databases]]
+binding = "FORMS_DB"
+database_name = "fronteras-forms"
+migrations_dir = "migrations"
+
+[triggers]
+crons = ["*/5 * * * *"]
