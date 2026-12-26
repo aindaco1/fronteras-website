@@ -29,6 +29,7 @@ export function render(root, view, preview = false) {
   }
   add(form, 'p', view.privacy);
   const challenge = add(form, 'div');
+  challenge.className = 'sponsor-verification';
   const submit = add(form, 'button', view.submit);
   submit.type = preview ? 'button' : 'submit';
   submit.disabled = true;

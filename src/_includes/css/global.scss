@@ -965,6 +965,7 @@ input {
 .footerseating:has(.sponsor-inquiry, .sponsor-admin) {
   grid-template-columns: minmax(0, 1fr);
 }
+.sponsor-verification { width: min(100%, 300px); }
 .sponsor-inquiry, .sponsor-admin {
   overflow-wrap: anywhere;
   padding-bottom: 2rem;
