@@ -1,0 +1,13 @@
+---
+layout: layouts/base.njk
+privateAdmin: true
+title: Sponsorship inbox
+backgroundcolor: 39ff14
+---
+<main class="container sponsor-admin">
+  <h1>Sponsorship</h1>
+  <p><a href="/sponsor/">Open sponsor page</a></p>
+  <p role="status" tabindex="-1">Checking access…</p>
+  <div data-workspace></div>
+</main>
+{% if assetPaths.forms %}<script type="module" src="{{ assetPaths.forms }}sponsor-admin.js"></script>{% endif %}

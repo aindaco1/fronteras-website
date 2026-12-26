@@ -37,6 +37,11 @@ jobs:
       - name: Offline regression checks
         run: npm test
 
+      - name: Check the isolated sponsor Worker
+        run: |
+          npm ci --prefix workers/forms
+          npm run check --prefix workers/forms
+
       - name: Restore optimized media cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -51,6 +56,9 @@ jobs:
           sudo apt-get install --yes ffmpeg
 
       - name: Build site
+        env:
+          SPONSOR_ADMIN: ${{ vars.SPONSOR_ADMIN }}
+          SPONSOR_FORMS: ${{ vars.SPONSOR_FORMS }}
         run: npm run build:ci
 
       - name: Upload GitHub Pages artifact

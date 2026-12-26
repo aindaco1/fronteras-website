@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium } from '@playwright/test';
+import { preview } from '../workers/forms/preview.mjs';
+
+test('sponsor page, keyboard, no-script fallback, drafts and inbox on the festival origin', async t => {
+  const {origin,dispose,db} = await preview(18809);
+  let browser;
+  t.after(async()=>{try {await browser?.close();} finally{await dispose();}});
+  browser = await chromium.launch();
+  const errors=[];
+  async function open(path,width,javaScriptEnabled=true) {
+    const page=await browser.newPage({viewport:{width,height:890},javaScriptEnabled});
+    page.setDefaultTimeout(6000);
+    page.on('pageerror',error=>errors.push(error.message));
+    await page.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
+    await page.goto(origin+path);
+    return page;
+  }
+  const fallback=await open('/sponsor/',375,false);
+  assert.ok(await fallback.locator('[data-fallback] a[href^="mailto:"]').isVisible());
+  assert.equal(await fallback.locator('form').count(),0);
+  const admin=await open('/admin/forms/',1280);
+  const click=name=>admin.getByRole('button',{name,exact:true}).click();
+  await click('Open local admin');
+  await click('Add question');
+  await admin.locator('fieldset').last().getByLabel('Label').fill('Company website');
+  await click('Save draft');
+  await admin.getByText('Draft saved.',{exact:false}).waitFor();
+  const visitor=await open('/sponsor/',375);
+  await visitor.locator('[type=submit]:enabled').waitFor();
+  assert.equal(await visitor.getByLabel('Company website').count(),0);
+  assert.equal(await visitor.locator('form[action*=formspree]').count(),0);
+  assert.equal(await visitor.evaluate(()=>document.documentElement.scrollWidth),375);
+  await visitor.getByLabel('Name *').fill('<b>Film</b>');
+  await visitor.keyboard.press('Tab');
+  assert.equal(await visitor.evaluate(()=>document.activeElement.name),'email');
+  await visitor.keyboard.type('sponsor@example.test');
+  await visitor.keyboard.press('Tab');
+  assert.equal(await visitor.evaluate(()=>document.activeElement.name),'message');
+  await visitor.keyboard.press('Tab');
+  await visitor.keyboard.press('Enter');
+  await visitor.locator('[role=status]').filter({hasText:'Thank you'}).waitFor();
+  assert.equal(await db.prepare('SELECT count(*) AS n FROM sponsor_entries').first('n'),1);
+  await click('Refresh inbox');
+  await admin.locator('[data-workspace] summary').first().click();
+  await admin.getByText('<b>Film</b>',{exact:true}).waitFor();
+  admin.on('dialog',dialog=>dialog.accept());
+  await click('Publish');
+  await admin.locator('[role=status]').filter({hasText:'Updated'}).waitFor();
+  await visitor.reload();
+  await visitor.getByLabel('Company website').waitFor();
+  await admin.setViewportSize({width:375,height:900});
+  assert.equal(await admin.evaluate(()=>document.documentElement.scrollWidth),375);
+  assert.deepEqual(errors,[]);
+});

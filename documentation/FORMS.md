@@ -1,0 +1,72 @@
+# Sponsor inquiries
+
+The festival owns its form, English copy, inbox and delivery. Pages CMS continues
+to manage festival content. No Community login, D1 binding, admin address or
+secret is shared. Form Core validates the English schema and returns only
+public fields. Worker Core provides Turnstile, email preparation, response limits
+and retry helpers. Admin Shell supplies responsive widget sizing.
+
+## Local review
+
+Install the pinned submodule and root dependencies as described in
+[DEVELOPMENT.md](DEVELOPMENT.md), then run the following.
+
+```sh
+npm ci --prefix workers/forms
+npm run preview:forms
+```
+
+Open [Sponsor](http://127.0.0.1:18806/sponsor/) and
+[Forms](http://127.0.0.1:18806/admin/forms/). Choose **Open local admin**.
+Only loopback with the local preview configuration issues a review cookie.
+Use synthetic data. Miniflare starts with temporary D1, a fictional festival
+admin and simulated verification. Outbound mail is blocked. Restarting
+discards everything. `FORMS_PORT` changes the port.
+
+- Name and email are required. Message remains optional. The editor allows
+  extra short and long questions. Publish opens intake. Pause stops submissions.
+  A draft or a restored version remains private until published.
+- The inbox reads each answer with its original field labels. Notifications
+  contain a private link and a reference. The visitor's email supplies Reply-To.
+  The scheduler removes responses and queued mail after 90 days. Backups
+  and mailbox retention are separate. Delivery status `accepted` records a
+  provider receipt. Reconcile `uncertain` jobs before attempting another send.
+- No JavaScript, failed API loads or blocked verification leave the festival
+  contact email available. The browser never retries through another provider.
+
+## Before enabling the site
+
+1. Publish and verify Platform `2e9d35d7bf12cec64160eada9e291b3090ddb4f1`
+   with Form Core 0.1.0, Worker Core 0.24.0 and Admin Shell 0.26.0 first.
+   The old festival pin was `5009d9deea1d9d3a958d00e6ccbc2786f9fdd2e1`.
+2. Confirm the site origin, the contact address from site metadata, festival
+   administrators and 90-day policy. Bind an independent `FORMS_DB` in the
+   Worker configuration and apply `0001_sponsor.sql`. The checked-in config
+   omits the production database ID, routes, administrator list and credentials.
+3. Route `/api/forms/*` on the exact festival host to the Worker. Protect
+   `/admin/forms/*` and both `/api/forms/admin` and its descendants with
+   the same festival Cloudflare Access application. Keep the sponsor endpoint
+   public. Set `ACCESS_ISSUER` to the HTTPS team origin without a trailing
+   slash, `ACCESS_AUD` to the application audience, and `ADMIN_EMAILS` to
+   the comma-separated festival super admins. The Worker checks the
+   [signed assertion](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/)
+   and the local address list. A plain email header grants no access.
+4. Configure `TURNSTILE_SITE_KEY` and secret `TURNSTILE_SECRET_KEY` for this
+   hostname. The [server check](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)
+   requires action `sponsor`. Choose an authenticated `FORM_FROM`, an approved
+   `FORM_TO` from the festival admin list and the `RESEND_API_KEY` secret.
+   Keep `MODE` unset. Hold `FORM_EMAILS_ENABLED` off until routing and queued
+   jobs have been reviewed. Check the scheduled trigger and controlled delivery.
+5. Rehearse with isolated storage. Enable `SPONSOR_ADMIN=true` first, keeping
+   `SPONSOR_FORMS` off. Use the festival dashboard to publish the reviewed
+   starter. Check the public projection and verify anonymous inbox denial.
+   Confirm both the public fallback and private dashboard before setting
+   `SPONSOR_FORMS=true`. Check the normal URL after cache refresh.
+
+## Rollback
+
+Keep `SPONSOR_ADMIN=true`. Unset only `SPONSOR_FORMS` and rebuild to restore the original Formspree
+action. Pause new intake in the dashboard. Keep private access, the
+database, and scheduled expiry for existing entries. Hold notifications if
+routing is uncertain. To roll back the dependency too, restore the original
+commit, consumer pin test and lockfiles together after preserving Worker access.

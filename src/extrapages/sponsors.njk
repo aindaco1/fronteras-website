@@ -24,6 +24,14 @@ eleventyNavigation:
   <br />
   <h3>Interested in sponsoring the festival?</h3>
   <p>Fill out the form below and we'll respond right away.</p>
+  {% if sponsorForms %}
+  <section id="sponsor-inquiry" class="sponsor-inquiry">
+    <div data-placement></div>
+    <p role="status" tabindex="-1"></p>
+    <p data-fallback>Having trouble? Email <a href="mailto:{{ metadata.author.email }}">{{ metadata.author.email }}</a>.</p>
+  </section>
+  <script type="module" src="{{ assetPaths.forms }}sponsor.js" data-cfasync="false"></script>
+  {% else %}
   <form
     action="https://formspree.io/f/mzbqrpeo"
     method="POST"
@@ -49,7 +57,8 @@ eleventyNavigation:
     <!-- your other form fields go here -->
     <button type="submit">Send</button>
   </form>
+  {% endif %}
 </div>
 <br />
 <br />
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+{% if not sponsorForms %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
