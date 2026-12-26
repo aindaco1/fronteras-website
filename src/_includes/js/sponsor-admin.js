@@ -111,13 +111,13 @@ async function dashboard() {
     control.maxLength = max;
     control.oninput = () => { obj[prop] = control.value; changed(); };
   }
-  function flag(parent, text, obj, prop) {
+  function flag(parent, text, checked, set) {
     const label = add(parent,'label');
     const input = add(label,'input');
     input.type = 'checkbox';
-    input.checked = obj[prop];
+    input.checked = checked;
     label.append(' ' + text);
-    input.onchange = () => { obj[prop] = input.checked; changed(); };
+    input.onchange = () => { set(input.checked); changed(); };
   }
   async function save(operation) {
     const writing = ['publish','save'].includes(operation);
@@ -148,7 +148,7 @@ async function dashboard() {
   function drawEditor() {
     editor.replaceChildren(createEmailList(document, {
       id:'form-recipients', label:'Send submissions to', values:draft.recipients,
-      hint:'Enter up to five addresses. Each gets a reference and a protected inbox link. Replies go to the visitor. Leave empty for inbox only.',
+      hint:'Enter up to five addresses. Each gets the selected answers and a protected inbox link. Replies go to the visitor. Leave empty for inbox only.',
       error:'Enter up to five valid email addresses.', removeLabel:address=>'Remove ' + address,
       limit:recipientLimit, normalize:recipientAddress, onChange:values=>{ draft.recipients=values; changed(); }
     }));
@@ -161,9 +161,14 @@ async function dashboard() {
       edit(box,'Label',field.label,'en',140);
       edit(box,'Placeholder',field.placeholder,'en',160);
       edit(box,'Help text',field.help,'en',400);
+      const exclude = () => { draft.include = draft.include.filter(id => id !== field.id); };
+      flag(box,'Include in email',draft.include.includes(field.id),checked => {
+        if (checked) draft.include.push(field.id);
+        else exclude();
+      });
       if (!fixed) {
-        flag(box,'Required',field,'required');
-        action(box,'Remove field',() => { draft.fields.splice(index,1); drawEditor();changed(); });
+        flag(box,'Required',field.required,checked => { field.required = checked; });
+        action(box,'Remove field',() => { exclude(); draft.fields.splice(index,1); drawEditor(); changed(); });
       }
     });
     for (const [type,title,max] of [['text','Add question',500],['textarea','Add long answer',5000]]) {

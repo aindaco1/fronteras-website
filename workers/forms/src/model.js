@@ -19,7 +19,7 @@ export function starter() {
       field('email', 'email', 'Email', 'Your email address ...'),
       field('textarea', 'message', 'Message!', 'Your message ...')
     ],
-    replyTo: 'email', recipients: ['alonso@dustwave.xyz'], include: []
+    replyTo: 'email', recipients: ['alonso@dustwave.xyz'], include: [...fixed]
   };
 }
 
@@ -40,7 +40,7 @@ export function valid(draft, publishing) {
   if (definitionIssues(draft, { languages: ['en'], allowedIds: fixed, publishing }).length) return false;
   const defaults = starter();
   return draft.schema === 1 && draft.replyTo === 'email' &&
-    !draft.include.length && draft.privacy.en === defaults.privacy.en &&
+    draft.privacy.en === defaults.privacy.en &&
     defaults.fields.every(base => draft.fields.some(f =>
       f.id === base.id && f.type === base.type && f.required === base.required));
 }
