@@ -3,7 +3,7 @@
 ## Project Guidance
 
 - Read [DEVELOPMENT.md](documentation/DEVELOPMENT.md) for architecture, code conventions, build behavior, and deployment verification before changing code or tooling.
-- Read [CMS-GUIDE.md](documentation/CMS-GUIDE.md) when changing content or CMS fields; the configured schema is `.pages.yml`.
+- Read [CMS-GUIDE.md](documentation/CMS-GUIDE.md) when changing content or CMS fields; the configured schema is [collections.json](scripts/content/collections.json).
 - Read [TESTING.md](documentation/TESTING.md) for visual baselines, shared Platform helpers, and optional Jev evaluation.
 - Follow [CONTRIBUTING.md](CONTRIBUTING.md#documentation-changes) for documentation placement and uppercase filenames. Keep detailed procedures in the relevant guide.
 

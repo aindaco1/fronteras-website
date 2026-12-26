@@ -96,3 +96,44 @@ test('local drafts support new films, author updates, staged uploads and title s
   await assert.rejects(w.act({ ...draft, op: 'save', data: old.data }), /source or draft changed/);
   assert.equal(w.record(old.id).draft.values.title, 'Different Title');
 });
+
+test('installations keep the entire existing gallery, film references and legacy artwork', () => {
+  for (const source of entries('installations')) {
+    const data = inspectSource('installations', source);
+    assert.equal(patchSource('installations', source, data), source);
+    const edited = patchSource('installations', source, { ...data, showAllFilms: !data.showAllFilms });
+    assert.deepEqual(inspectSource('installations', edited), { ...data, showAllFilms: !data.showAllFilms });
+    assert.throws(() => patchSource('installations', source, { ...data, galleryImages: ['../bad.jpg'] }));
+  }
+});
+
+test('post changes keep embedded galleries, scripts and metadata intact', () => {
+  const source = readFileSync('src/posts/fronteras-back-paseo-after.md', 'utf8');
+  const data = inspectSource('posts', source);
+  assert.equal(patchSource('posts', source, data), source);
+  const body = data.body.slice();
+  assert.ok(body.length >= 3);
+  body[0] = 'A new **first** line.';
+  body[body.length - 1] = 'A [last line](https://example.org/).';
+  const next = patchSource('posts', source, { ...data, body });
+  assert.equal(next.split('<script>')[1].split('</script>')[0], source.split('<script>')[1].split('</script>')[0]);
+  assert.ok(next.includes(body.at(-1)));
+  for (const text of ['<img src=x>', '{{ bad }}', '{% bad %}', '[open](javascript:run)', '![x](https://example.org)']) {
+    assert.throws(() => patchSource('posts', source, { ...data, body: [text, ...body.slice(1)] }));
+  }
+});
+
+test('publication rejects stale writes, invalid links, unknown film references and protected source paths', async () => {
+  const { prepare } = await import('../scripts/content/release.mjs');
+  const { createHash } = await import('node:crypto');
+  const original = readFileSync('src/extrapages/installations/a-ghost-truck.njk','utf8');
+  const values = inspectSource('installations',original);
+  const job = { id:'installations/a-ghost-truck', sha:createHash('sha256').update(original).digest('hex'),values };
+  assert.equal(prepare(job).source,original);
+  assert.throws(() => prepare({...job,sha:null}));
+  assert.throws(() => prepare({...job,id:'posts/../posts.json'}));
+  for (const bad of [{title:'Changed'},{filmsScreened:['Missing']},{layout:'bogus'},{heroImage:'../x.png'}]) {
+    assert.throws(() => prepare({...job, values:{ ...values,...bad }}));
+  }
+  assert.equal(prepare({...job,values:{...values,showAllFilms:true}}).path,'src/extrapages/installations/a-ghost-truck.njk');
+});

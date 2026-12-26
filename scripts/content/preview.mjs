@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 const prefix = '/admin/content/';
 const allowed = new Set(['appearance-browser.js', 'editor.js', 'editor-codec.js', 'editor-codec-browser.js',
   'unsaved-changes.js', 'unsaved-changes-browser.js']);
-const mime = { '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+const mime = { '.gif': 'image/gif', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
   '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
 function response(data, type, headers = {}) {
   return new Response(data, { headers: { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
@@ -40,7 +40,7 @@ export async function contentPreview(port = 18806, dir = '.cache/content-review'
     if (!path.startsWith(prefix)) {
       if (path === '/admin/forms/') {
         const html = await readFile('docs/admin/forms/index.html', 'utf8');
-        return new Response(html.replace('Open sponsor page</a>', 'Open sponsor page</a> · <a href="/admin/content/">Content</a>'),
+        return new Response(html.replace('/admin/forms/content/', '/admin/content/'),
           { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
       }
       // The sandbox has an opaque origin. Only public font files need CORS.
@@ -62,7 +62,7 @@ export async function contentPreview(port = 18806, dir = '.cache/content-review'
       if (request.method === 'POST') {
         check(request.headers.get('Origin') === origin, 'Invalid origin.', 403);
         if (name === 'upload') {
-          const image = await store.upload(request.headers.get('X-Collection'), await bytes(request, 8 * 1024 * 1024));
+          const image = await store.upload(request.headers.get('X-Collection'), await bytes(request, 8 * 1024 * 1024), request.headers.get('X-Folder') || undefined);
           return Response.json({ image });
         }
         check(name === 'record' && request.headers.get('content-type') === 'application/json', 'Invalid request.', 400);

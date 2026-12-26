@@ -5,13 +5,12 @@ import { cp, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { join, resolve, dirname } from 'node:path';
 import { promisify, isDeepStrictEqual as same } from 'node:util';
 import sharp from 'sharp';
-import { collections, inspectSource, patchSource, check } from './source.mjs';
+import { collections, inspectSource, patchSource, check, locationFor, imagePattern, empty, mediaRoots } from './source.mjs';
 import film from '../../src/extrapages/films/films.11tydata.js';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const read = file => readFileSync(file, 'utf8');
 const cli = promisify(execFile);
-const imagePattern = /^\/img\/(sponsors|films)\/[\w.-]+\.(png|jpe?g|webp)$/i;
 const conflict = 'The source or draft changed. Compare your edits with the current version before continuing.';
 
 export function workspace(folder) {
@@ -31,14 +30,12 @@ export function workspace(folder) {
   const mediaPath = path => join(repo, 'src/_includes', path);
   const reviewPath = path => join(staged, path);
   const records = kind => readdirSync(join(repo, collections[kind].path))
-    .filter(file => file.endsWith('.njk')).map(file => kind + '/' + file.slice(0, -4));
+     .filter(file => file.endsWith(collections[kind].extension))
+    .map(file => kind + '/' + file.slice(0, -collections[kind].extension.length));
   const files = id => {
-    check(/^(films|sponsors)\/[a-z0-9][\w-]{0,124}$/.test(id), 'Unknown record.', 404);
-    const [kind, slug] = id.split('/');
-    const path = collections[kind].path + '/' + slug + '.njk';
+    const { kind, slug, path } = locationFor(id);
     return { kind, slug, path, file: join(repo, path), state: join(base, kind + '-' + slug + '.json') };
   };
-  const empty = kind => kind === 'films' ? '---\nlayout: layouts/film.njk\n---\n' : '---\ntier: sponsor\n---\n';
   function record(id) {
     const { file, state, kind } = files(id);
     if (existsSync(file)) check(lstatSync(file).isFile(), 'Unsupported content path.');
@@ -58,20 +55,20 @@ export function workspace(folder) {
   }
   function catalog() {
     const ids = new Set(Object.keys(collections).flatMap(records));
-    for (const filename of readdirSync(base).filter(f => /^(films|sponsors)-.*\.json$/.test(f))) {
+    for (const filename of readdirSync(base).filter(f => /^(films|sponsors|installations|posts)-.*\.json$/.test(f))) {
       ids.add(filename.slice(0, -5).replace('-', '/'));
     }
-    return { collections, media: Object.keys(collections).flatMap(library),
+    return { collections, media: [...new Set(Object.keys(collections).flatMap(mediaRoots))].flatMap(library),
       items: [...ids].map(record).filter(r => r.sha || r.draft) };
   }
 
-  async function upload(kind, bytes) {
-    check(['sponsors', 'films'].includes(kind) && bytes.length <= 8 * 1024 * 1024, 'Choose an image under 8 MB.');
+  async function upload(kind, bytes, folder = mediaRoots(kind)[0]) {
+    check(Object.hasOwn(collections, kind) && mediaRoots(kind).includes(folder) && bytes.length <= 8 * 1024 * 1024, 'Choose an image under 8 MB.');
     const image = sharp(bytes, { limitInputPixels: 24000000 });
     const info = await image.metadata().catch(() => null);
     check(['png', 'jpeg', 'webp'].includes(info?.format) && !info.pages, 'Choose a still PNG, JPEG or WebP image.');
     await image.stats();
-    const path = '/img/' + kind + '/' + hash(bytes).slice(0, 20) + '.' + info.format;
+    const path = '/img/' + folder + '/' + hash(bytes).slice(0, 20) + '.' + info.format;
     const dest = reviewPath(path);
     mkdirSync(dirname(dest), { recursive: true });
     if (!existsSync(dest)) writeFileSync(dest, bytes, { flag: 'wx' });
@@ -96,24 +93,31 @@ export function workspace(folder) {
     const source = current.sha && same(values, current.data) ? old : patchSource(kind, baseSource, values);
     const data = inspectSource(kind, source);
     const uploads = [];
-    for (const key of ['logo', 'image', 'laurelImage']) {
-      const path = data[key];
-      if (!path || path === current.data[key]) continue;
+    const images = values => collections[kind].fields.filter(f => f.type === 'image').flatMap(f => values[f.name] || []);
+    for (const path of images(data)) {
+      if (images(current.data).includes(path)) continue;
       check(imagePattern.test(path), 'Invalid image.');
       if (!existsSync(mediaPath(path))) {
         check(existsSync(reviewPath(path)), 'Image unavailable. Pick another file.');
         uploads.push(path);
       }
     }
-    const url = kind === 'films' ? film.eleventyComputed.permalink(data) : null;
+    if (kind === 'installations' && data.filmsScreened) {
+      const titles = new Set(records('films').map(id => record(id).data.title));
+      check(data.filmsScreened.every(t => titles.has(t)), 'Choose existing films.');
+    }
+    const detail = kind === 'films' || kind === 'installations';
+    const url = detail ? film.eleventyComputed.permalink(data) :
+      kind === 'posts' ? '/posts/' + files(current.id).slug + '/' : null;
     let warning = '';
-    if (url) {
-      check(/^\/[\w-]+\/$/.test(url), 'Choose a title that gives the film a valid page address.');
+    if (detail) {
+      check(/^\/[\w-]+\/$/.test(url), 'Choose a title with a valid page address.');
       if (current.sha && data.title !== current.data.title) {
-        warning = 'Changing a film title requires review of its URL and installation links. Keep the current title to publish.';
+        warning = 'Changing a film or installation title requires review of its URL and installation links. Keep the current title to publish.';
       }
       if (!current.sha || warning) {
-        const taken = records('films').some(id => id !== current.id && film.eleventyComputed.permalink(record(id).data) === url);
+        const taken = ['films', 'installations'].flatMap(records).some(id => id !== current.id &&
+          film.eleventyComputed.permalink(record(id).data) === url);
         check(!taken && (current.sha && url === film.eleventyComputed.permalink(current.data) ||
           !existsSync(join('docs', url, 'index.html'))), 'That page address is already in use.');
       }
@@ -137,9 +141,10 @@ export function workspace(folder) {
         cwd: tmp, timeout: 30000, env: { PATH: process.env.PATH, ELEVENTY_ENV: 'production', SPONSOR_FORMS: 'true' }
       });
       const filmPage = change.url;
-      const listing = filmPage ? 'films' : 'sponsor';
-      const pages = filmPage ? [['Film page', filmPage]] : [];
-      for (const year of ['2025', '2023']) pages.push([year, '/' + listing + (year === '2023' ? '-2023' : '') + '/']);
+      const kind = files(current.id).kind;
+      const listing = kind === 'sponsors' ? 'sponsor' : kind;
+      const pages = filmPage ? [[kind === 'films' ? 'Film page' : 'Detail page', filmPage]] : [];
+      if (['films', 'sponsors'].includes(kind)) for (const year of ['2025', '2023']) pages.push([year, '/' + listing + (year === '2023' ? '-2023' : '') + '/']);
       const html = await Promise.all(pages.map(([, path]) => readFile(join(tmp, 'docs', path, 'index.html'), 'utf8')));
       const key = randomUUID();
       snapshots.set(key, { id: current.id, revision: current.revision, sha: current.sha,
@@ -187,6 +192,7 @@ export function workspace(folder) {
     check(!git('status', '--porcelain', '--untracked-files=no'), 'Local copy has other edits. Check the revision.', 409);
     const paths = [path];
     for (const img of change.uploads) {
+      mkdirSync(dirname(mediaPath(img)), { recursive: true });
       writeFileSync(mediaPath(img), readFileSync(reviewPath(img)), { flag: 'wx' });
       paths.push('src/_includes' + img);
     }

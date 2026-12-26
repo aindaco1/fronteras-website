@@ -1,7 +1,9 @@
 # Sponsor inquiries
 
-The festival owns its form, English copy, inbox and delivery. Pages CMS continues
-to manage festival content. No Community login, D1 binding, admin address or
+The festival owns its form, English copy, inbox and delivery. Open **Content** in
+the dashboard for [festival publishing](CMS-GUIDE.md). Form settings and
+entries are separate from editorial drafts. Keep the shared Turnstile
+widget within the available column at its natural width, including on a phone. No Community login, D1 binding, admin address or
 secret is shared. Form Core validates the English schema and returns only
 public fields. Worker Core provides Turnstile, email preparation, response limits
 and retry helpers. Admin Shell supplies responsive widget sizing and the multi-email input.
@@ -66,6 +68,8 @@ jobs before re-enabling delivery. A page-only rollback can keep the new Worker.
    built-in fields for the active form with the original single recipient,
    no pending draft and no existing field choices. Review any skipped form
    in the editor. To undo, restore the previous version and publish it.
+   Apply `0004_content.sql` before upgrading the combined Worker, including
+   for scheduled cleanup. See [publishing setup](DEVELOPMENT.md#festival-publishing).
    The checked-in config
    omits the production database ID, routes, administrator list and credentials.
 3. Route `/api/forms/*` on the exact festival host to the Worker. Protect

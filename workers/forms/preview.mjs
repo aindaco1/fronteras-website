@@ -6,14 +6,14 @@ import { extname } from 'node:path';
 import { starter } from './src/model.js';
 import { edit } from './src/index.js';
 
-const types = { '.js':'text/javascript', '.html':'text/html; charset=utf-8', '.css':'text/css',
+const types = { '.json':'application/json', '.js':'text/javascript', '.html':'text/html; charset=utf-8', '.css':'text/css',
   '.png':'image/png', '.svg':'image/svg+xml', '.woff2':'font/woff2', '.ttf':'font/ttf',
   '.jpg':'image/jpeg', '.webp':'image/webp', '.jpeg':'image/jpeg' };
 export async function preview(port=18806, localContent) {
   const origin = 'http://127.0.0.1:' + port;
   const root = new URL('../../docs/', import.meta.url);
   const admin = 'festival@example.test';
-  const bindings = { MODE:'local', SITE_BASE:origin, REVIEW_SESSION:crypto.randomUUID(), ADMIN_EMAILS:admin,
+  const bindings = { MODE:'local', SITE_BASE:origin, REVIEW_SESSION:crypto.randomUUID(), ADMIN_EMAILS:admin, CONTENT_PUBLISHERS:admin,
     FORM_TO:admin, FORM_FROM:'Festival <forms@example.test>' };
   const bundle = await build({entryPoints:[fileURLToPath(new URL('./src/index.js',import.meta.url))],
     bundle:true, write:false, format:'esm', platform:'browser', target:'es2022'});
@@ -29,7 +29,7 @@ export async function preview(port=18806, localContent) {
       if (path === '/') return Response.redirect(origin+'/sponsor/');
       if (path.endsWith('/')) path += 'index.html';
       try {
-        if (!/^\/(?:sponsor\/index.html|admin\/forms\/index.html|(?:img|favicons|assets)\/[\w./-]+)$/.test(path)) throw new Error();
+        if (!/^\/(?:sponsor\/index.html|admin\/forms\/(?:index\.html|content\/[\w./-]+)|(?:img|favicons|assets)\/[\w./-]+)$/.test(path)) throw new Error();
         const data = await readFile(new URL(path.slice(1),root));
         return new Response(data,{headers:{'Content-Type':types[extname(path).toLowerCase()]||'application/octet-stream',
           'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; form-action 'self'; frame-ancestors 'none'"}});

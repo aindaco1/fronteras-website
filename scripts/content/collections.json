@@ -1,0 +1,393 @@
+{
+  "posts": {
+    "label": "Posts",
+    "fields": [
+      {
+        "name": "title",
+        "label": "Title",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "description",
+        "label": "Description",
+        "type": "string",
+        "required": true,
+        "options": {
+          "maxlength": 160
+        }
+      },
+      {
+        "name": "date",
+        "label": "Date",
+        "type": "date",
+        "required": true,
+        "options": {
+          "format": "yyyy-MM-dd HH:mm:ss",
+          "time": true
+        }
+      },
+      {
+        "name": "tags",
+        "label": "Tags",
+        "type": "select",
+        "default": "event",
+        "options": {
+          "values": [
+            "event",
+            "grant",
+            "winners",
+            "thanks",
+            "announcement"
+          ],
+          "creatable": true
+        }
+      },
+      {
+        "name": "navlogo",
+        "label": "Nav Logo",
+        "type": "select",
+        "default": "installation",
+        "options": {
+          "values": [
+            "installation",
+            "cash",
+            "trophy",
+            "thanks",
+            "announcement"
+          ]
+        }
+      },
+      {
+        "name": "image",
+        "label": "Image",
+        "type": "image",
+        "options": {
+          "path": "blog"
+        }
+      },
+      {
+        "name": "ogImage",
+        "label": "Social Image Override",
+        "type": "image",
+        "options": {
+          "path": "blog"
+        }
+      },
+      {
+        "name": "body",
+        "label": "Body",
+        "type": "prose",
+        "options": {
+          "language": "html"
+        }
+      }
+    ]
+  },
+  "films": {
+    "label": "Films",
+    "fields": [
+      {
+        "name": "title",
+        "label": "Film Title",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "authors",
+        "label": "Filmmakers",
+        "type": "object",
+        "fields": [
+          {
+            "name": "name",
+            "label": "Full Name",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "instagram",
+            "label": "Instagram Handle",
+            "type": "string"
+          },
+          {
+            "name": "bio",
+            "label": "Bio",
+            "type": "rich-text",
+            "options": {
+              "format": "html"
+            }
+          }
+        ]
+      },
+      {
+        "name": "image",
+        "label": "Film Still",
+        "type": "image",
+        "required": true,
+        "options": {
+          "path": "films"
+        }
+      },
+      {
+        "name": "artistStatement",
+        "label": "Artist Statement",
+        "type": "rich-text",
+        "options": {
+          "format": "html"
+        }
+      },
+      {
+        "name": "youtubeId",
+        "label": "YouTube Video ID",
+        "type": "string"
+      },
+      {
+        "name": "laurelImage",
+        "label": "Laurel/Award Image",
+        "type": "image",
+        "options": {
+          "path": "films"
+        }
+      },
+      {
+        "name": "navlogo",
+        "label": "Nav Logo",
+        "type": "select",
+        "default": "🎥 Film",
+        "options": {
+          "values": [
+            "🎥 Film",
+            "📺 Installation",
+            "🌊 Wave"
+          ]
+        }
+      },
+      {
+        "name": "backgroundcolor",
+        "label": "Page Background Color",
+        "type": "select",
+        "default": "Light Gray",
+        "options": {
+          "values": [
+            "Light Gray",
+            "Light Blue",
+            "Yellow",
+            "Aqua",
+            "Dark Green",
+            "Neon Green"
+          ],
+          "creatable": true
+        }
+      },
+      {
+        "name": "year",
+        "label": "Festival Year(s)",
+        "type": "select",
+        "required": true,
+        "default": [
+          "2025"
+        ],
+        "options": {
+          "values": [
+            "2023",
+            "2025"
+          ],
+          "multiple": true
+        }
+      }
+    ]
+  },
+  "sponsors": {
+    "label": "Sponsors",
+    "fields": [
+      {
+        "name": "name",
+        "label": "Organization Name",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "url",
+        "label": "Website URL",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "logo",
+        "label": "Logo",
+        "type": "image",
+        "required": true,
+        "options": {
+          "path": "sponsors"
+        }
+      },
+      {
+        "name": "tier",
+        "label": "Sponsorship Tier",
+        "type": "select",
+        "default": "sponsor",
+        "options": {
+          "values": [
+            "organizer",
+            "partner",
+            "sponsor"
+          ]
+        }
+      },
+      {
+        "name": "year",
+        "label": "Festival Year(s)",
+        "type": "select",
+        "required": true,
+        "default": [
+          "2025"
+        ],
+        "options": {
+          "values": [
+            "2023",
+            "2025"
+          ],
+          "multiple": true
+        }
+      }
+    ]
+  },
+  "installations": {
+    "label": "Installations",
+    "fields": [
+      {
+        "name": "title",
+        "label": "Installation Title",
+        "type": "string",
+        "required": true
+      },
+      {
+        "name": "authors",
+        "label": "Artists",
+        "type": "object",
+        "fields": [
+          {
+            "name": "name",
+            "label": "Full Name",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "instagram",
+            "label": "Instagram Handle",
+            "type": "string"
+          },
+          {
+            "name": "bio",
+            "label": "Bio",
+            "type": "rich-text",
+            "options": {
+              "format": "html"
+            }
+          }
+        ]
+      },
+      {
+        "name": "heroImage",
+        "label": "Hero Image",
+        "type": "image",
+        "required": true,
+        "options": {
+          "path": "sketches"
+        }
+      },
+      {
+        "name": "description",
+        "label": "Installation Description",
+        "type": "rich-text",
+        "required": true,
+        "options": {
+          "format": "html"
+        }
+      },
+      {
+        "name": "navlogo",
+        "label": "Nav Logo",
+        "type": "select",
+        "default": "📺 Installation",
+        "options": {
+          "values": [
+            "📺 Installation",
+            "🚪 Door",
+            "🖐️ Hand Wave",
+            "🏆 Trophy",
+            "💵 Cash",
+            "🚚 Truck",
+            "⛵ Boat",
+            "☁️ Clouds",
+            "🗼 Tower",
+            "🔦 Flashlight",
+            "📢 Loudspeaker"
+          ],
+          "creatable": true
+        }
+      },
+      {
+        "name": "backgroundcolor",
+        "label": "Page Background Color",
+        "type": "select",
+        "required": true,
+        "options": {
+          "values": [
+            "Light Blue",
+            "Yellow",
+            "Aqua",
+            "Dark Green",
+            "Light Gray",
+            "Neon Green",
+            "Red"
+          ],
+          "creatable": true
+        }
+      },
+      {
+        "name": "showAllFilms",
+        "label": "Show All Films Link",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "name": "filmsScreened",
+        "label": "Films Screened",
+        "type": "reference",
+        "options": {
+          "collection": "films",
+          "multiple": true,
+          "value": "{title}",
+          "label": "{title}",
+          "search": "title"
+        }
+      },
+      {
+        "name": "galleryImages",
+        "label": "Gallery Images",
+        "type": "image",
+        "options": {
+          "multiple": true,
+          "path": "installations"
+        }
+      },
+      {
+        "name": "year",
+        "label": "Festival Year(s)",
+        "type": "select",
+        "required": true,
+        "default": [
+          "2025"
+        ],
+        "options": {
+          "values": [
+            "2023",
+            "2025"
+          ],
+          "multiple": true
+        }
+      }
+    ]
+  }
+}

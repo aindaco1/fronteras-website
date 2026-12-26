@@ -1,14 +1,18 @@
 import { mountRichTextEditor } from './editor.js';
-import { escapeEditorHtml as esc } from './editor-codec.js';
+import { escapeEditorAttribute as esc, sanitizeClipboardHtml, markdownToEditorHtml } from './editor-codec.js';
 import { mountUnsavedChangesGuard } from './unsaved-changes.js';
 
 const $ = selector => document.querySelector(selector);
 const app = $('#app');
 const modal = $('dialog');
 const notice = $('#notice');
-const names = { films: 'Film', sponsors: 'Sponsor' };
-const labels = { films: 'Films', sponsors: 'Sponsors' };
-const filters = { films: {}, sponsors: {} };
+const names = { films: 'Film', sponsors: 'Sponsor', installations: 'Installation', posts: 'Post' };
+const hosted = location.pathname.startsWith('/admin/forms/content/');
+const endpointBase = hosted ? '/api/forms/admin/content/' : '';
+let folder;
+const src = path => esc(hosted && path ? catalog.images[path] || endpointBase + 'image?path=' + encodeURIComponent(path) : path || '');
+const labels = Object.fromEntries(Object.entries(names).map(([k, v]) => [k, v + 's']));
+const filters = Object.fromEntries(Object.keys(names).map(k => [k, {}]));
 let catalog, kind, current, values, baseline, timer, busy = false;
 const changed = () => JSON.stringify(values) !== baseline;
 const guard = mountUnsavedChangesGuard({ hasUnsavedChanges: changed });
@@ -24,7 +28,7 @@ const option = (value, name, selected) => `<option value="${esc(value)}" ${value
 const button = (action, text, css = '', label = '') => `<button type="button" class="${css}" data-action="${action}" ${label ? `aria-label="${esc(label)}" title="${esc(label)}"` : ''}>${text}</button>`;
 const title = data => data.title || data.name || 'Untitled';
 const cleanId = name => name.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const flag = item => item.stale ? 'Conflict' : item.draft ? 'Draft' : 'Published';
+const flag = item => item.pending ? 'Publishing' : item.error ? 'Needs review' : item.stale ? 'Conflict' : item.draft ? 'Draft' : 'Published';
 
 function notify(text, error = false) {
   clearTimeout(timer);
@@ -33,13 +37,35 @@ function notify(text, error = false) {
   notice.hidden = false;
   timer = setTimeout(() => notice.hidden = true, error ? 8500 : 3000);
 }
+async function liveCatalog() {
+  const [response, drafts] = await Promise.all([fetch('catalog.json', {cache:'no-store'}), api('drafts')]);
+  if (!response.ok) throw new Error('Refresh your festival sign-in.');
+  const index = await response.json();
+  index.discarded = {};
+  for (const row of drafts) {
+    const base = index.items.find(i => i.id === row.id);
+    if (!base && row.state === 'discarded') { index.discarded[row.id] = row.revision; continue; }
+    const item = base || { id:row.id, data:{}, sha:null };
+    if (!base) index.items.push(item);
+    item.revision = row.revision;
+    if (row.state === 'discarded' || (row.state === 'committed' && item.sha === row.digest)) continue;
+    // A later change in Git is authoritative over an older completed job.
+    if (row.state === 'committed' && item.sha !== row.sha) continue;
+    item.draft = { values:row.values, sha:row.sha };
+    item.stale = item.sha !== row.sha;
+    item.pending = row.state === 'queued' || row.state === 'committed';
+    item.error = row.state === 'failed';
+  }
+  return index;
+}
+
 async function api(endpoint, body) {
   const upload = body instanceof File;
-  const result = await fetch(endpoint, body ? {
-    method: 'POST', headers: upload ? { 'X-Collection': kind } : { 'Content-Type': 'application/json' },
+  const result = await fetch(endpointBase + endpoint, body ? {
+    method: 'POST', headers: upload ? { 'X-Collection': kind, 'X-Folder': folder } : { 'Content-Type': 'application/json' },
     body: upload ? body : JSON.stringify(body)
   } : { cache: 'no-store' });
-  const response = await result.json();
+  const response = await result.json().catch(() => { throw new Error('Reopen Content to refresh your sign-in.'); });
   if (!result.ok) throw Object.assign(new Error(response.error), { status: result.status });
   return response;
 }
@@ -75,8 +101,8 @@ function library() {
       ${Object.keys(names).map(type => `<a href="#${type}" ${type === kind ? 'aria-current="page"' : ''}>${labels[type]} <span>${collection(type).length}</span></a>`).join('')}
     </nav>
     <div class="tools">
-      <label class="search">${find}<input type="search" id="search" aria-label="Search" value="${esc(f.query)}" placeholder="Search ${kind === 'films' ? 'films or filmmakers' : 'sponsors'}"></label>
-      <select id="years" aria-label="Filter by year">${option('', 'All years', f.year)}${['2025','2023'].map(y => option(y, y, f.year)).join('')}</select>
+      <label class="search">${find}<input type="search" id="search" aria-label="Search" value="${esc(f.query)}" placeholder="Search ${kind === 'films' ? 'films or filmmakers' : kind}"></label>
+      <select id="years" aria-label="Filter by year">${option('', 'All years', f.year)}${(kind === 'posts' ? [...new Set(collection('posts').map(i => getValues(i).date?.slice(0,4)))].sort().reverse() : ['2025','2023']).map(y => option(y, y, f.year)).join('')}</select>
       <select id="order" aria-label="Sort by">${kind === 'sponsors' ? option('tier','Tier', f.sort) : ''}${option('asc', 'Name A–Z', f.sort)}${option('desc', 'Name Z–A', f.sort)}${option('drafts', 'Drafts first', f.sort)}</select>
       <span id="count" role="status"></span>
     </div>
@@ -90,7 +116,7 @@ function library() {
     const items = collection(kind).filter(item => {
       const data = getValues(item);
       const text = [title(data), data.tier, ...data.authors?.map(a => a.name) || []].join(' ');
-      return (!year || data.year.includes(year)) && text.toLowerCase().includes(q.trim().toLowerCase());
+      return (!year || (data.year || [data.date?.slice(0,4)]).includes(year)) && text.toLowerCase().includes(q.trim().toLowerCase());
     }).sort((a, b) => {
       const x = getValues(a), y = getValues(b);
       const rank = sort === 'tier' ? tiers.indexOf(x.tier) - tiers.indexOf(y.tier) :
@@ -100,12 +126,12 @@ function library() {
     $('#count').textContent = items.length + ' of ' + collection(kind).length;
     $('.cards').innerHTML = items.map(item => {
       const data = getValues(item);
-      const byline = data.tier || data.authors?.map(a => a.name).join(', ');
+      const byline = data.tier || data.tags || data.authors?.map(a => a.name).join(', ');
       return `<a class="card" href="#${item.id}">
-        <div class="image"><img src="${esc(data.image || data.logo)}" alt="">
+        <div class="image">${data.image || data.logo || data.heroImage ? `<img loading="lazy" src="${src(data.image || data.logo || data.heroImage)}" alt="">` : ''}
           ${item.draft ? `<span class="badge">${flag(item)}</span>` : ''}</div>
-        <div class="info"><div class="meta"><span>${data.year.join(' · ')}</span>${arrow}</div>
-        <h2>${esc(title(data))}</h2><p>${esc(byline)}</p></div></a>`;
+        <div class="info"><div class="meta"><span>${esc(data.year?.join(' · ') || data.date?.slice(0,10) || '')}</span>${arrow}</div>
+        <h2>${esc(title(data))}</h2><p>${esc(byline || '')}</p></div></a>`;
     }).join('') || '<p>No matches. Try another search or year.</p>';
   }
   $('.tools').oninput = draw;
@@ -120,13 +146,14 @@ function field(name, data = values, definitions = fields()) {
   if (name === 'year') return `<fieldset><legend>Festival years</legend><div class="years">${def.options.values.map(y =>
     `<label><input type="checkbox" name="year" value="${y}" ${value.includes(y) ? 'checked' : ''}>${y}</label>`).join('')}</div></fieldset>`;
   if (def.type === 'image') return `<div class="field"><strong>${label}</strong>
-    ${value ? `<img class="picked ${name}" src="${esc(value)}" alt="${label}">` : ''}
+    ${value ? `<img class="picked ${name}" src="${src(value)}" alt="${label}">` : ''}
     <div class="inline">${button('pick:' + name, (value ? 'Change' : 'Choose') + ' image', 'secondary', 'Choose ' + label)}
     ${!def.required && value ? button('remove:' + name, 'Remove', 'quiet') : ''}</div></div>`;
-  const control = def.type === 'select' ? `<select name="${name}">${def.options.values.map(v =>
+  if (def.type === 'boolean') return `<label class="toggle"><input type="checkbox" name="${name}" ${value ? 'checked' : ''}> ${label}</label>`;
+  const control = def.type === 'select' && name !== 'tags' ? `<select name="${name}">${def.options.values.map(v =>
     option(v, v[0].toUpperCase() + v.slice(1), value)).join('')}${def.options.values.includes(value) ? '' : option(value, value || 'Choose…', value)}${def.options.creatable ? option('custom', 'Custom hex color…') : ''}</select>` :
     `<input name="${name}" type="${name === 'url' ? 'url' : 'text'}" ${def.required ? 'required' : ''} value="${esc(value)}"
-      ${name === 'youtubeId' ? 'placeholder="11-character ID"' : name === 'instagram' ? 'placeholder="Without @"' : ''}>`;
+      ${name === 'date' ? 'placeholder="YYYY-MM-DD HH:MM:SS"' : name === 'youtubeId' ? 'placeholder="11-character ID"' : name === 'instagram' ? 'placeholder="Without @"' : ''}>`;
   return `<label class="field">${label}${control}</label>`;
 }
 
@@ -148,12 +175,20 @@ function owner(el) {
 function richText(root) {
   const key = root.dataset.rich;
   const data = owner(root);
-  const original = data[key];
+  const prose = key === 'body';
+  const position = Number(root.dataset.index);
+  const original = prose ? data.body[position] : data[key];
   let initial;
   const instance = mountRichTextEditor(root, {
-    label: key === 'bio' ? 'Bio' : 'Artist Statement',
-    onChange({ html }) {
+    label: prose ? 'Post text ' + (position + 1) : key === 'bio' ? 'Bio' : key === 'description' ? 'Installation description' : 'Artist Statement',
+    value: prose ? original : '',
+    onChange({ html, markdown }) {
       if (initial === undefined) return;
+      if (prose) {
+        data.body[position] = html === initial ? original : markdown;
+        state();
+        return;
+      }
       if (html === initial) {
         if (original === undefined) delete data[key];
         else data[key] = original;
@@ -162,7 +197,7 @@ function richText(root) {
     }
   });
   const text = original || '';
-  instance.setHtml(/<[a-z]+[\s>]/i.test(text) ? text : esc(text).replaceAll('\n','<br>'));
+  if (!prose) instance.setHtml(/<[a-z]+[\s>]/i.test(text) ? sanitizeClipboardHtml(text) : esc(text).replaceAll('\n','<br>'));
   initial = instance.getHtml();
   const commands = { bold: '<b>B</b>', italic: '<i>I</i>', createLink: icon('M10 14l4-4M8 10l-2 2a4 4 0 0 0 6 6l2-2M16 14l2-2a4 4 0 0 0-6-6l-2 2') };
   for (const btn of root.querySelectorAll('button')) {
@@ -196,13 +231,26 @@ function state() {
   const revert = $('[data-action=revert]');
   revert.hidden = !dirty;
   try {
+    if (hosted) return;
     if (dirty) sessionStorage.setItem(current.id, JSON.stringify({ values, sha: current.sha, revision: current.revision }));
     else sessionStorage.removeItem(current.id);
   } catch { /* The private draft store works without session storage. */ }
 }
 function edit() {
-  const isFilm = kind === 'films';
-  const images = isFilm ? field('image') + field('laurelImage') : field('logo');
+  const isFilm = kind === 'films', installation = kind === 'installations', post = kind === 'posts';
+  const images = fields().filter(f => f.type === 'image' && !f.options.multiple).map(f => field(f.name)).join('');
+  const detail = installation ? ['title','description'] : post ? ['title','description','date','tags','navlogo'] :
+    isFilm ? ['title','artistStatement','youtubeId'] : ['name','url','tier','year'];
+  const gallery = installation ? `<section class="panel"><h2>Gallery</h2>
+    ${(values.galleryImages || []).map((path, i) => `<div class="inline gallery"><img src="${src(path)}" alt="Image ${i + 1}">
+      ${i ? button('earlier:' + i,'↑','quiet','Move image earlier') : ''}
+      ${button('unpick:' + i, 'Remove', 'quiet')}</div>`).join('')}
+    ${button('pick:galleryImages', 'Add image', 'secondary')}</section>` : '';
+  const screenings = installation ? `<section class="panel"><h2>Screenings</h2>${field('showAllFilms')}
+    <div class="screenings" ${values.showAllFilms ? 'hidden' : ''}>${collection('films').filter(i => i.sha).map(i => i.data.title).sort().map(t =>
+    `<label class="toggle"><input type="checkbox" name="filmsScreened" value="${esc(t)}" ${values.filmsScreened?.includes(t) ? 'checked' : ''}> ${esc(t)}</label>`).join('')}</div></section>` : '';
+  const article = post ? `<section class="panel"><h2>Post text</h2><p>Galleries and embedded code stay in place. ${hosted ? 'Preview shows the editable text.' : 'Preview the page to see the complete layout.'}</p>
+    ${values.body.map((_, i) => `<div class="rich prose" data-rich="body" data-index="${i}"></div>`).join('')}</section>` : '';
   app.innerHTML = `<a class="back" href="#${kind}">${back} All ${kind}</a>
     <div class="heading edit">
       <div><span class="eyebrow">${names[kind]} / <span id="status"></span></span>
@@ -210,30 +258,43 @@ function edit() {
       <div class="inline actions">${button('revert', 'Undo edits', 'quiet')}
       ${button('preview', eye + ' Preview', 'secondary')}${button('save', 'Save draft', 'primary')}</div>
     </div>
-    ${current.stale ? `<p class="warning">The local copy changed since this draft was saved. ${button('compare', 'Compare versions')}</p>` : ''}
+    ${current.stale ? `<p class="warning">The source changed since this draft was saved. ${button('compare', 'Compare versions')}</p>` : ''}
     <form id="editor" class="columns ${kind}">
       <div class="stack">
         <section class="panel"><h2>${names[kind]} details</h2>
-          ${isFilm ? field('title') + field('artistStatement') + field('youtubeId') :
-            field('name') + field('url') + field('tier') + field('year')}</section>
-        ${isFilm ? `<section class="panel"><div class="subhead"><h2>Filmmakers</h2>${button('add', plus + ' Add', 'secondary', 'Add filmmaker')}</div>
+          ${detail.map(key => field(key)).join('')}</section>
+        ${article}${screenings}${gallery}
+        ${isFilm || installation ? `<section class="panel"><div class="subhead"><h2>Filmmakers</h2>${button('add', plus + ' Add', 'secondary', 'Add filmmaker')}</div>
           ${authors()}</section>` : ''}
       </div>
       <aside class="stack">
-        <section class="panel"><h2>${isFilm ? 'Artwork' : 'Sponsor artwork'}</h2>${images}</section>
-        ${isFilm ? `<section class="panel"><h2>Festival</h2>${field('year')}${field('backgroundcolor')}${field('navlogo')}</section>` : ''}
-        <section class="panel notes"><h2>Local review</h2><p>Drafts and test publications stay on this computer.</p>
+        <section class="panel"><h2>${kind === 'sponsors' ? 'Sponsor artwork' : 'Artwork'}</h2>${images}</section>
+        ${isFilm || installation ? `<section class="panel"><h2>Festival</h2>${field('year')}${field('backgroundcolor')}${field('navlogo')}</section>` : ''}
+        <section class="panel notes"><h2>${hosted ? 'Publication' : 'Local review'}</h2>
+          <p>${hosted ? 'Save a private draft. Review it before publishing to the festival website.' : 'Drafts and test publications stay on this computer.'}</p>
+          ${current.error ? '<p role="alert">Publication stopped. Review the source and media before trying again.</p>' : ''}
           ${current.draft ? button('discard', 'Discard draft', 'secondary') :
             current.canRestore ? button('restore', 'Restore previous version', 'secondary') : ''}</section>
       </aside>
     </form>`;
   for (const root of app.querySelectorAll('[data-rich]')) richText(root);
+  if (current.pending) {
+    $('#editor').inert = true;
+    $('.actions').innerHTML = '<p role="status">Publishing · reload to check progress</p>';
+    return;
+  }
   $('#editor').onsubmit = event => event.preventDefault();
   $('#editor').oninput = ({ target }) => {
     const key = target.name;
     if (!key) return;
     const data = owner(target);
-    if (key === 'year') {
+    if (key === 'showAllFilms') {
+      data[key] = target.checked;
+      $('.screenings').hidden = target.checked;
+    } else if (key === 'filmsScreened') {
+      data[key] = (data[key] || []).filter(t => t !== target.value);
+      if (target.checked) data[key].push(target.value);
+    } else if (key === 'year') {
       data.year = Array.from(app.querySelectorAll('[name=year]:checked'), input => input.value);
     } else if (key === 'backgroundcolor' && target.value === 'custom') {
       const color = prompt('Custom color (6 hex digits)', 'f5f5f5');
@@ -258,14 +319,16 @@ function openDialog(title, content, css = '') {
   if (!modal.open) modal.showModal();
 }
 function pick(key) {
-  const paths = catalog.media.filter(path => path.startsWith('/img/' + kind + '/'));
-  if (values[key] && !paths.includes(values[key])) paths.unshift(values[key]);
+  folder = fields().find(f => f.name === key).options.path;
+  const paths = catalog.media.filter(path => path.startsWith('/img/' + folder + '/'));
+  if (typeof values[key] === 'string' && values[key] && !paths.includes(values[key])) paths.unshift(values[key]);
   openDialog('Choose an image', `<div class="subhead"><p>PNG, JPG or WebP · up to 8 MB</p>
     <label class="button secondary">Upload<input type="file" class="visually-hidden" accept="image/jpeg,image/png,image/webp"></label></div>
     <div class="choices ${kind}">${paths.map((path, i) => `<button data-action="use:${i}" class="image">
-      <img src="${esc(path)}" alt="${esc(path.split('/').pop())}"></button>`).join('')}</div>`);
+      <img loading="lazy" src="${src(path)}" alt="${esc(path.split('/').pop())}"></button>`).join('')}</div>`);
   const select = path => {
-    values[key] = path;
+    if (key === 'galleryImages') values[key] = [...new Set([...(values[key] || []), path])];
+    else values[key] = path;
     modal.close();
     edit();
   };
@@ -282,13 +345,13 @@ function pick(key) {
     select(image);
   });
 }
-function comparison(old, next, label = 'Local copy') {
+function comparison(old, next, label = hosted ? 'Published source' : 'Local copy') {
   return `<div class="comparison">${[old, next].map((data, i) =>
     `<div><h3>${i ? 'Your draft' : label}</h3><pre>${esc(typeof data === 'string' ? data : JSON.stringify(data, null, 2))}</pre></div>`).join('')}</div>`;
 }
 function compare() {
   const saved = current.draft?.sha === current.sha;
-  const reload = saved ? button('reload', 'Load saved draft', 'secondary') : button('discard', 'Reload local copy', 'secondary');
+  const reload = saved ? button('reload', 'Load saved draft', 'secondary') : button('discard', 'Reload original', 'secondary');
   openDialog('Source changed', `<p>Review the differences. Reloading replaces your edits in this tab. Close this window to keep editing.</p>
     ${saved ? comparison(current.draft.values, values, 'Saved draft') : comparison(current.data, values)}
     <div class="inline">${reload}${button('resolve', 'Use my version as draft', 'primary')}</div>`);
@@ -302,7 +365,9 @@ async function save(resolve = false) {
     if (catalog.items.some(item => item.id === kind + '/' + slug)) throw new Error('This name is already in use.');
     current.id = kind + '/' + slug;
   }
-  current = await send(resolve ? 'resolve' : 'save', { data: values });
+  if (hosted && catalog.discarded[current.id]) current.revision = catalog.discarded[current.id];
+  const result = await send(resolve ? 'resolve' : 'save', { data: values });
+  current = hosted ? { ...current, ...result, stale:false, error:false } : result;
   if (location.hash !== '#' + current.id) {
     try { sessionStorage.removeItem(kind + '/new'); } catch {}
     history.replaceState(null, '', '#' + current.id);
@@ -310,24 +375,43 @@ async function save(resolve = false) {
   values = structuredClone(getValues(current));
   baseline = JSON.stringify(values);
   edit();
-  notify(current.draft ? 'Draft saved on this computer.' : 'No content changes.');
+  notify(current.draft ? (hosted ? 'Private draft saved.' : 'Draft saved on this computer.') : 'No content changes.');
 }
 async function preview() {
   if (current.stale) return compare();
   if (changed()) await save();
   if (!current.draft && !current.sha) throw new Error('Add content first.');
-  const info = await send('preview');
+  const info = hosted ? { pages:[['Editorial preview']], original:current.data, source:values,
+    ...current.draft ? await send('preview') : {} } : await send('preview');
+  if (hosted && current.sha && ['films','installations'].includes(kind) && values.title !== current.data.title) {
+    info.warning = 'Changing the public title needs a redirect and reference review. Keep the current title to publish.';
+  }
   const changes = fields().filter(f => JSON.stringify(current.data[f.name]) !== JSON.stringify(values[f.name]));
   openDialog(title(values), `<div class="preview-bar">
       <select aria-label="Preview page" id="view">${info.pages.map(([label], i) => option(String(i), label)).join('')}</select>
       ${button('size', 'Phone view', 'secondary')}
       ${changes.length ? button('diff', 'Review changes (' + changes.length + ')', 'secondary') : ''}
-      ${current.draft && !info.warning ? button('publish', 'Publish locally', 'primary') : ''}</div>
+      ${current.draft && !info.warning ? button('publish', hosted ? 'Publish' : 'Publish locally', 'primary') : ''}</div>
       ${info.warning ? `<p class="warning">${esc(info.warning)}</p>` : ''}
       <div id="diff" hidden><p>Changed fields · ${changes.map(f => esc(f.label)).join(', ')}</p>${comparison(info.original, info.source)}</div>
       <div class="stage"><iframe title="Rendered festival page" sandbox="allow-scripts"></iframe></div>`, 'preview');
   modal.dataset.key = info.key;
   const view = $('#view');
+  if (hosted) {
+    const frame = $('iframe');
+    frame.setAttribute('sandbox','');
+    const image = values.image || values.heroImage || values.logo;
+    frame.srcdoc = `<!doctype html><meta charset="utf-8"><style>body{max-width:780px;margin:auto;padding:32px;color:#211c1c;background:#f4f3ef;font:18px/1.5 system-ui;overflow-wrap:anywhere}img{max-width:100%;max-height:400px;display:block;margin:auto}small{font:13px monospace}h1{line-height:1.1}</style>
+      <small>Editorial preview · Final layout and embeds are checked during publication.</small>
+      <h1>${esc(title(values))}</h1>${image ? `<img src="${src(image)}" alt="">` : ''}
+      <p>${esc(values.tier || values.date || values.year?.join(' · '))}</p>
+      ${sanitizeClipboardHtml(values.artistStatement || values.description || '')}
+      ${(values.authors || []).map(a => `<h3>${esc(a.name)}</h3>${sanitizeClipboardHtml(a.bio || '')}`).join('')}
+      ${(values.body || []).map(line => sanitizeClipboardHtml(markdownToEditorHtml(line))).join('')}
+      <p>${esc(values.showAllFilms ? 'All selected films' : values.filmsScreened?.join(' · '))}</p>
+      ${(values.galleryImages || []).map(path => `<img src="${src(path)}" alt="">`).join('')}`;
+    return;
+  }
   view.onchange = () => $('iframe').src = 'view/' + info.key + '/' + view.value;
   view.onchange();
 }
@@ -337,6 +421,8 @@ async function dispatch(action, value) {
   switch (action) {
     case 'close': return modal.close();
     case 'pick': return pick(value);
+    case 'unpick': values.galleryImages.splice(i, 1); break;
+    case 'earlier': values.galleryImages.splice(i - 1, 0, values.galleryImages.splice(i, 1)[0]); break;
     case 'remove': values[value] = ''; break;
     case 'add': (values.authors ||= []).push({ name: '' }); break;
     case 'delete':
@@ -358,7 +444,7 @@ async function dispatch(action, value) {
       reset();
       return load();
     case 'discard':
-      if (!confirm('Discard this draft and reload the local copy?')) return;
+      if (!confirm('Discard this draft and reload the published version?')) return;
       await send('discard');
       modal.close();
       reset();
@@ -378,10 +464,10 @@ async function dispatch(action, value) {
       $('[data-action=diff]').textContent = $('#diff').hidden ? 'Review changes' : 'Show page';
       return;
     case 'publish':
-      if (!confirm('Commit this reviewed draft to the isolated local copy? The live website will not change.')) return;
+      if (!confirm(hosted ? 'Publish this reviewed draft to the festival website and public repository?' : 'Commit this reviewed draft to the isolated local copy? The live website will not change.')) return;
       current = await send('publish', { key: modal.dataset.key });
       modal.close();
-      notify('Published locally · ' + current.commit);
+      notify(hosted ? 'Queued for publication. You can close this page.' : 'Published locally · ' + current.commit);
       reset();
       return load();
     default: return;
@@ -398,7 +484,7 @@ function reset() {
 async function load() {
   const [type, slug] = location.hash.slice(1).split('/');
   kind = Object.hasOwn(names, type) ? type : 'films';
-  catalog = await api('catalog');
+  catalog = await (hosted ? liveCatalog() : api('catalog'));
   current = null;
   values = baseline = undefined;
   if (!slug) library();
@@ -407,14 +493,15 @@ async function load() {
     current = catalog.items.find(item => item.id === id);
     if (!current && slug === 'new') {
       const data = Object.fromEntries(fields().filter(f => f.default !== undefined).map(f => [f.name, f.default]));
-      if (kind === 'films') data.authors = [{ name: '' }];
+      if (kind === 'posts') data.body = [''];
+      if (kind === 'films' || kind === 'installations') data.authors = [{ name: '' }];
       current = { id, data, sha: null, revision: null };
     }
     if (!current) { location.hash = kind; return; }
     values = structuredClone(getValues(current));
     baseline = JSON.stringify(values);
     try {
-      const recent = JSON.parse(sessionStorage.getItem(id));
+      const recent = !hosted && JSON.parse(sessionStorage.getItem(id));
       if (recent && recent.sha === current.sha && recent.revision === current.revision) {
         values = recent.values;
         notify('Recovered unsaved edits from this tab.');
@@ -429,12 +516,12 @@ async function task(fn) {
   if (busy) return;
   busy = true;
   app.inert = true;
-  const wait = setTimeout(() => notify('Preparing local review…'), 360);
+  const wait = setTimeout(() => notify('Preparing review…'), 360);
   try { await fn(); }
   catch (error) {
     modal.close();
     if (error.status === 409 && current) {
-      const latest = (await api('catalog')).items.find(item => item.id === current.id);
+      const latest = (await (hosted ? liveCatalog() : api('catalog'))).items.find(item => item.id === current.id);
       if (latest && (latest.sha !== current.sha || latest.revision !== current.revision)) {
         current = { ...latest, stale: true };
         edit();
@@ -445,7 +532,7 @@ async function task(fn) {
     notify(error.message, true);
   } finally {
     clearTimeout(wait);
-    if (notice.textContent === 'Preparing local review…') notice.hidden = true;
+    if (notice.textContent === 'Preparing review…') notice.hidden = true;
     app.inert = false;
     busy = false;
   }

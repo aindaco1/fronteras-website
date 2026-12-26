@@ -6,6 +6,8 @@ import { valid, starter, project, withRecipients } from './model.js';
 import { FormError, body, authorize, requireCondition, local, limit } from './access.js';
 import { configured, notices, dispatch } from './mail.js';
 
+import { content, publications } from "./content.js";
+
 const json = (data, status = 200, headers = {}) => Response.json(data, { status, headers: {
   'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', ...headers
 } });
@@ -130,11 +132,13 @@ async function route(request, env, ctx) {
     return json({ error: 'not_found' }, 404);
   }
   requireCondition(['GET','POST'].includes(request.method), 'method_not_allowed', 405);
+  if (url.pathname === '/api/forms/publications') return publications(request,env,url);
   if (request.method === 'POST') requireCondition(request.headers.get('Origin') === env.SITE_BASE, 'origin', 403);
   if (url.pathname === '/api/forms/review' && local(env) && request.method === 'POST' && env.REVIEW_SESSION) {
     return json({ ok:true }, 200, {'Set-Cookie':'fronteras_review=' + env.REVIEW_SESSION +
       '; HttpOnly; SameSite=Strict; Path=/api/forms/admin'});
   }
+  if (url.pathname.startsWith('/api/forms/admin/content/')) return content(request,env,url);
   if (/^\/api\/forms\/admin(?:\/|$)/.test(url.pathname)) return admin(request,env,url);
   requireCondition(url.pathname === '/api/forms/sponsor', 'not_found', 404);
   const response = await publicForm(request,env);
@@ -147,6 +151,9 @@ export async function cleanup(env, now = Date.now()) {
   await db.batch([
     db.prepare('DELETE FROM sponsor_entries WHERE id IN (SELECT id FROM sponsor_entries WHERE expires<=? LIMIT 250)').bind(now),
     db.prepare('UPDATE sponsor_entries SET challenge=NULL WHERE challenge IS NOT NULL AND created<?').bind(now-600000),
+    db.prepare(`DELETE FROM content_images WHERE created<? AND NOT EXISTS
+      (SELECT 1 FROM content_drafts WHERE state IN ('draft','queued','failed') AND instr(data,content_images.path)>0)`)
+      .bind(now-7*86400000),
     db.prepare('DELETE FROM sponsor_limits WHERE expires<=?').bind(now)
   ]);
 }
