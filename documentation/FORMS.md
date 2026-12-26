@@ -31,7 +31,9 @@ discards everything. `FORMS_PORT` changes the port.
   a separate notice on new submissions after publication. Removing a recipient
   stops future attempts. Only authorized festival admins can open the inbox.
 - The inbox reads each answer with its original field labels. Notifications
-  contain a private link and a reference. The visitor's email supplies Reply-To.
+  contain a private link and a reference in both plain text and festival-branded
+  HTML. The visitor's email supplies Reply-To. The Worker freezes both parts
+  before the first attempt, so retries retain their original content.
   The scheduler removes responses and queued mail after 90 days. Backups
   and mailbox retention are separate. Delivery status `accepted` records a
   provider receipt. Reconcile `uncertain` jobs before attempting another send.
@@ -47,9 +49,9 @@ jobs before re-enabling delivery. A page-only rollback can keep the new Worker.
 
 ## Before enabling the site
 
-1. Publish and verify Platform `de2b17a2b212e8c503f0267d2a913ce5fd7e1379`
-   with Form Core 0.2.0, Worker Core 0.24.0 and Admin Shell 0.27.0 first.
-   The previous pin is `2e9d35d7bf12cec64160eada9e291b3090ddb4f1`.
+1. Publish and verify the Platform revision in the [pin test](../tests/platform.test.mjs)
+   first. Branded notices use Worker Core 0.25.0. Roll back the Worker and its
+   matching dependency pin together. Leave existing mail jobs intact.
 2. Confirm the site origin, the contact address from site metadata, festival
    administrators and 90-day policy. Bind an independent `FORMS_DB` in the
    Worker configuration. Apply `0001_sponsor.sql` to empty databases. Back up

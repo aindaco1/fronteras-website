@@ -39,8 +39,15 @@ test('isolated inbox, private projections, optional message and atomic retries',
   assert.equal((await request('sponsor',{...sent,answers:{...sent.answers,message:'changed'}})).status,409);
   const jobs = (await db.prepare('SELECT * FROM sponsor_mail').all()).results;
   assert.equal(jobs.length,1);
-  assert.ok(!JSON.parse(jobs[0].payload).text.includes('Example Company'));
-  assert.equal(JSON.parse(jobs[0].payload).reply_to,sent.answers.email);
+  const message = JSON.parse(jobs[0].payload);
+  assert.equal(message.subject,'Fronteras sponsorship inquiry');
+  assert.equal(message.text,'New sponsorship inquiry. Reference '+receipts[0].id+'\n\n'+env.SITE_BASE+'/admin/forms/');
+  assert.equal(message.reply_to,sent.answers.email);
+  assert.equal(message.headers['Auto-Submitted'],'auto-generated');
+  assert.match(message.html,/Fronteras/);
+  assert.ok(message.html.includes(receipts[0].id));
+  assert.ok(message.html.includes('href="'+env.SITE_BASE+'/admin/forms/"'));
+  assert.doesNotMatch(message.html,/Example Company|test@example|festival@/);
   const data = await (await request('admin/entries/'+receipts[0].id)).json();
   assert.equal(data.answers.message,'');
   const hosted = {...env,MODE:'production',FORM_EMAILS_ENABLED:'true',RESEND_API_KEY:'fixture'};
