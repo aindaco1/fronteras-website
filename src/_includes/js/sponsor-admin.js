@@ -1,5 +1,6 @@
 import { add, render } from './sponsor-fields.js';
-import { localizeForm, maxFields } from './contract.js';
+import { createEmailList } from './email-list.js';
+import { localizeForm, maxFields, recipientAddress, recipientLimit } from './contract.js';
 
 const root = document.querySelector('[data-workspace]');
 const status = document.querySelector('.sponsor-admin [role=status]');
@@ -27,7 +28,7 @@ function failure(error) {
     unauthorized: 'Sign in with an authorized festival account.',
     form_changed: 'Someone else edited this form. Copy your changes and reload before publishing.',
     invalid_form: 'Check the field labels, button and confirmation text.',
-    mail_unavailable: 'Set a festival sender and authorized recipient before enabling notices.'
+    mail_unavailable: 'Configure a festival sender before enabling notices.'
   };
   message(messages[error.message] || 'Unable to confirm the change. Reload to check the saved version.');
 }
@@ -53,12 +54,13 @@ async function inbox(parent, before) {
     card.ontoggle = async () => {
       if (!card.open || card.querySelector('dl')) return;
       try {
-        const { fields, answers } = await request('/entries/' + entry.id);
+        const { fields, answers, mail } = await request('/entries/' + entry.id);
         const list = add(card, 'dl');
         for (const field of fields) {
           add(list, 'dt', field.label);
           add(list, 'dd', answers[field.id] || '—');
         }
+        for (const job of mail) add(card,'p',job.recipient + ' · ' + job.state);
         add(card, 'small', 'Reference ' + entry.id);
       } catch { message('Unable to open this inquiry. Check your access or refresh the inbox.'); }
     };
@@ -119,9 +121,10 @@ async function dashboard() {
   }
   async function save(operation) {
     const writing = ['publish','save'].includes(operation);
+    if (writing && !editor.querySelector('.admin-email-list').validate()) return message('Check the notification addresses.');
     if (!writing && dirty) return message('Save the draft before changing availability.');
     if (operation !== 'save' && !confirm({
-      publish:'Publish these fields on the sponsor page and open intake?',
+      publish:'Publish these fields on the sponsor page and open intake? ' + (draft.recipients.join(', ') || 'Inbox only'),
       pause:'Pause new inquiries?', resume:'Reopen the current published version?'
     }[operation])) return;
     await request('',{operation,revision:state.revision,...(writing ? {draft} : {})});
@@ -138,11 +141,17 @@ async function dashboard() {
     action(bar,'Restore as draft',async () => {
       if (!confirm('Replace your current draft with the selected version?')) return;
       draft = await request('/versions/' + choices.value);
+      drawEditor();
       await save('save');
     });
   }
   function drawEditor() {
-    editor.replaceChildren();
+    editor.replaceChildren(createEmailList(document, {
+      id:'form-recipients', label:'Send submissions to', values:draft.recipients,
+      hint:'Enter up to five addresses. Each gets a reference and a protected inbox link. Replies go to the visitor. Leave empty for inbox only.',
+      error:'Enter up to five valid email addresses.', removeLabel:address=>'Remove ' + address,
+      limit:recipientLimit, normalize:recipientAddress, onChange:values=>{ draft.recipients=values; changed(); }
+    }));
     edit(editor,'Optional heading',draft.title,'en',140);
     edit(editor,'Introduction',draft.intro,'en',1000);
     draft.fields.forEach((field,index) => {
@@ -167,9 +176,6 @@ async function dashboard() {
     }
     edit(editor,'Send button',draft.submit,'en',60);
     edit(editor,'Confirmation',draft.sent,'en',1000);
-    if (state.recipient || draft.notify) flag(editor,'Notify ' + (state.recipient || 'unavailable recipient'),draft,'notify');
-    else add(editor,'p','Inbox only. No festival notification address is configured.');
-    add(editor,'p','Notices contain a reference and an admin link. Replies go to the visitor.');
     redraw();
   }
   drawEditor();

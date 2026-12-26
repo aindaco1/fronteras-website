@@ -2,22 +2,23 @@ import { createOutboxJobId, outboxRetryDelayMs } from '@dustwave/worker-core/out
 import { classifyResendFailure } from '@dustwave/worker-core/resend';
 import { prepareResendEmail } from '@dustwave/worker-core/email';
 import { readBoundedJson } from '@dustwave/worker-core/response-body';
-import { admins, local, requireCondition } from './access.js';
+import { withRecipients } from './model.js';
+import { local, requireCondition } from './access.js';
 
 export function configured(env) {
-  return env.FORM_FROM && admins(env).includes(env.FORM_TO);
+  return Boolean(env.FORM_FROM);
 }
 
-export async function notice(env, entry, replyTo, now) {
+export async function notice(env, entry, replyTo, now, recipient) {
   requireCondition(configured(env), 'mail_unavailable', 503);
-  const id = await createOutboxJobId({ kind: 'sponsor-notice', dedupeKey: entry });
+  const id = await createOutboxJobId({ kind: 'sponsor-notice', dedupeKey: entry + '/' + recipient });
   const payload = prepareResendEmail({
-    from: env.FORM_FROM, to: [env.FORM_TO], subject: 'Fronteras sponsorship inquiry',
+    from: env.FORM_FROM, to: [recipient], subject: 'Fronteras sponsorship inquiry',
     text: 'New sponsorship inquiry. Reference ' + entry + '\n\n' + env.SITE_BASE + '/admin/forms/'
   }, { replyTo });
   return env.FORMS_DB.prepare(`INSERT INTO sponsor_mail(id,entry,recipient,payload,due)
     SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM sponsor_entries WHERE id=?)`)
-    .bind(id, entry, env.FORM_TO, JSON.stringify(payload), now, entry);
+    .bind(id, entry, recipient, JSON.stringify(payload), now, entry);
 }
 
 // Lease each attempt. Always reuse the original body and provider key, including after timeouts.
@@ -33,10 +34,10 @@ export async function dispatch(env, send = fetch) {
     if (!job) return;
     const finish = (state, due = 0, provider = null) => db.prepare(`UPDATE sponsor_mail SET
       state=?,due=?,provider_id=?,lease=NULL WHERE id=? AND lease=?`).bind(state,due,provider,job.id,lease).run();
-    const active = await db.prepare(`SELECT 1 FROM sponsor_entries e, sponsor_form f
-      JOIN sponsor_versions v ON v.version=f.live WHERE e.id=? AND e.expires>?
-      AND json_extract(v.definition,'$.notify')=1`).bind(job.entry,now).first();
-    if (!active || !configured(env) || job.recipient !== env.FORM_TO) {
+    const active = await db.prepare(`SELECT v.definition FROM sponsor_entries e, sponsor_form f
+      JOIN sponsor_versions v ON v.version=f.live WHERE e.id=? AND e.expires>?`).bind(job.entry,now).first();
+    const current = active && withRecipients(JSON.parse(active.definition),env);
+    if (!configured(env) || !current?.recipients.includes(job.recipient)) {
       await finish('cancelled');
       continue;
     }

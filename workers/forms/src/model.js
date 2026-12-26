@@ -1,4 +1,5 @@
-import { definitionIssues, localizeForm } from '../../../shared/dust-wave-platform/packages/form-core/src/contract.js';
+import { definitionIssues, localizeForm, normalizeRecipients } from '../../../shared/dust-wave-platform/packages/form-core/src/contract.js';
+import { admins } from './access.js';
 
 const fixed = ['name', 'email', 'message'];
 const en = value => ({ en: value });
@@ -18,15 +19,28 @@ export function starter() {
       field('email', 'email', 'Email', 'Your email address ...'),
       field('textarea', 'message', 'Message!', 'Your message ...')
     ],
-    replyTo: 'email', recipients: [], include: [], notify: false
+    replyTo: 'email', recipients: ['alonso@dustwave.xyz'], include: []
   };
+}
+
+// Translate the original opt-in without changing any historical versions.
+export function withRecipients(draft, env) {
+  if (!draft || typeof draft !== 'object') return null;
+  const { notify, ...form } = draft;
+  if (notify !== undefined) {
+    if (typeof notify !== 'boolean' || !Array.isArray(form.recipients) || form.recipients.length) return null;
+    // Legacy notices were approved only for the configured festival admin.
+    form.recipients = notify && admins(env).includes(env.FORM_TO) ? [env.FORM_TO] : [];
+  }
+  const recipients = normalizeRecipients(form.recipients);
+  return recipients && { ...form, recipients };
 }
 
 export function valid(draft, publishing) {
   if (definitionIssues(draft, { languages: ['en'], allowedIds: fixed, publishing }).length) return false;
   const defaults = starter();
-  return draft.schema === 1 && typeof draft.notify === 'boolean' && draft.replyTo === 'email' &&
-    !draft.recipients.length && !draft.include.length && draft.privacy.en === defaults.privacy.en &&
+  return draft.schema === 1 && draft.replyTo === 'email' &&
+    !draft.include.length && draft.privacy.en === defaults.privacy.en &&
     defaults.fields.every(base => draft.fields.some(f =>
       f.id === base.id && f.type === base.type && f.required === base.required));
 }

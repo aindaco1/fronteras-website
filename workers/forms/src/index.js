@@ -2,7 +2,7 @@ import { sha256Hex } from '@dustwave/worker-core/crypto';
 import { stableOutboxStringify } from '@dustwave/worker-core/outbox';
 import { verifyTurnstile } from '@dustwave/worker-core/turnstile';
 import { validateAnswers } from '../../../shared/dust-wave-platform/packages/form-core/src/contract.js';
-import { valid, starter, project } from './model.js';
+import { valid, starter, project, withRecipients } from './model.js';
 import { FormError, body, authorize, requireCondition, local, limit } from './access.js';
 import { configured, notice, dispatch } from './mail.js';
 
@@ -14,12 +14,13 @@ const uuid = /^[a-f0-9-]{36}$/;
 const retention = 90 * 86400000;
 
 export async function edit(env, actor, data) {
-  const db = env.FORMS_DB, { revision, draft, operation } = data;
+  const db = env.FORMS_DB, { revision, operation } = data;
+  const draft = withRecipients(data.draft,env);
   requireCondition(Number.isSafeInteger(revision) && ['save','publish','pause','resume'].includes(operation), 'invalid_operation');
   const publish = operation === 'publish', save = publish || operation === 'save';
   if (save) {
-    requireCondition(valid(draft, publish), 'invalid_form', 422);
-    if (publish && draft.notify) requireCondition(configured(env), 'mail_unavailable', 422);
+    requireCondition(draft && valid(draft, publish), 'invalid_form', 422);
+    if (publish && draft.recipients.length) requireCondition(configured(env), 'mail_unavailable', 422);
   }
   const proof = crypto.randomUUID(), now = Date.now();
   const next = revision + 1;
@@ -46,19 +47,20 @@ async function admin(request, env, url) {
   if (!path) {
     const state = await db.prepare('SELECT revision,live,draft,paused FROM sponsor_form').first();
     const versions = await db.prepare('SELECT version FROM sponsor_versions ORDER BY version DESC LIMIT 50').all();
-    return json({ ...state, draft: state.draft ? JSON.parse(state.draft) : starter(), versions: versions.results,
-      recipient: configured(env) ? env.FORM_TO : null, preview: local(env) });
+    return json({ ...state, draft: state.draft ? withRecipients(JSON.parse(state.draft),env) : starter(), versions: versions.results,
+      preview: local(env) });
   }
   if (/^\/versions\/\d+$/.test(path)) {
     const row = await db.prepare('SELECT definition FROM sponsor_versions WHERE version=?').bind(Number(path.split('/').at(-1))).first();
     requireCondition(row, 'not_found', 404);
-    return json(JSON.parse(row.definition));
+    return json(withRecipients(JSON.parse(row.definition),env));
   }
   if (path === '/entries') {
     const before = Number(url.searchParams.get('before') || Number.MAX_SAFE_INTEGER);
     requireCondition(Number.isSafeInteger(before), 'invalid_cursor');
-    const rows = await db.prepare(`SELECT e.rowid AS cursor,e.id,e.created,e.version,m.state
-      FROM sponsor_entries e LEFT JOIN sponsor_mail m ON m.entry=e.id
+    const rows = await db.prepare(`SELECT e.rowid AS cursor,e.id,e.created,e.version,
+      (SELECT group_concat(DISTINCT state) FROM sponsor_mail WHERE entry=e.id) AS state
+      FROM sponsor_entries e
       WHERE e.expires>? AND e.rowid<? ORDER BY e.rowid DESC LIMIT 26`).bind(Date.now(),before).all();
     return json({ entries: rows.results.slice(0,25), next: rows.results.length > 25 ? rows.results[24].cursor : null });
   }
@@ -67,7 +69,8 @@ async function admin(request, env, url) {
   const row = await db.prepare(`SELECT e.answers,v.definition FROM sponsor_entries e
     JOIN sponsor_versions v ON v.version=e.version WHERE e.id=? AND e.expires>?`).bind(id,Date.now()).first();
   requireCondition(row, 'not_found', 404);
-  return json({ fields: project(JSON.parse(row.definition)).fields, answers: JSON.parse(row.answers) });
+  const mail = await db.prepare('SELECT recipient,state FROM sponsor_mail WHERE entry=?').bind(id).all();
+  return json({ fields: project(JSON.parse(row.definition)).fields, answers: JSON.parse(row.answers), mail:mail.results });
 }
 
 async function publicForm(request, env) {
@@ -75,7 +78,8 @@ async function publicForm(request, env) {
   const state = await db.prepare(`SELECT live,paused,definition FROM sponsor_form
     JOIN sponsor_versions ON version=live WHERE id=1`).first();
   requireCondition(state && !state.paused, 'closed', 410);
-  const form = JSON.parse(state.definition);
+  const form = withRecipients(JSON.parse(state.definition),env);
+  requireCondition(form, 'unavailable', 503);
   const simulate = local(env);
   requireCondition(simulate || (env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY), 'unavailable', 503);
   if (request.method === 'GET') return json({ ...project(form), action, simulate,
@@ -112,7 +116,7 @@ async function publicForm(request, env) {
     SELECT ?,?,?,?,?,?,?,? FROM sponsor_form WHERE live=? AND paused=0 ON CONFLICT DO NOTHING`)
     .bind(id,version,JSON.stringify(values),now,now+retention,hash,fingerprint,
       simulate ? null : await sha256Hex(token.trim()),version)];
-  if (form.notify) batch.push(await notice(env,id,values.email,now));
+  for (const recipient of form.recipients) batch.push(await notice(env,id,values.email,now,recipient));
   const [insert] = await db.batch(batch);
   if (!insert.meta.changes) return await receipt() || json({ error: 'form_changed' }, 409);
   return json({ ok: true, id }, 201);

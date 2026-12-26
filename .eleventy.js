@@ -77,6 +77,9 @@ module.exports = function (eleventyConfig) {
       "src/_includes/js/sponsor-admin.js",
       "src/_includes/js/sponsor-fields.js",
       "shared/dust-wave-platform/packages/form-core/src/contract.js",
+      "shared/dust-wave-platform/packages/admin-shell/src/email-list.css",
+      "shared/dust-wave-platform/packages/admin-shell/src/email-list.js",
+      "shared/dust-wave-platform/packages/admin-shell/src/multi-item-input-browser.js",
       "shared/dust-wave-platform/packages/admin-shell/src/turnstile-browser.js"
     ];
     assetPaths.forms = "/assets/forms/" + createHash("sha256")
