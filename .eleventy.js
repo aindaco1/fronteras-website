@@ -313,6 +313,7 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.setServerPassthroughCopyBehavior("passthrough");
   eleventyConfig.addPassthroughCopy({ "src/_includes/img": "img" });
   eleventyConfig.addPassthroughCopy({
+    "scripts/content/ui/login.css": "admin/login.css",
     [assetFiles.stylesheet]: assetPaths.stylesheet.slice(1),
     [assetFiles.colcade]: assetPaths.colcade.slice(1),
     [assetFiles.sega]: assetPaths.sega.slice(1),
