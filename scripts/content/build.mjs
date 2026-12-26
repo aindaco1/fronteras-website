@@ -30,8 +30,13 @@ writeFileSync('docs/admin/enter/index.html',login.replace('Website admin</h1>','
   .replace(/<a href=.*?<\/a>/,'<a href="/admin/">Request another link</a>'));
 for(const file of ['passwordless-entry.js','api-client.js','passwordless-session.js','turnstile-browser.js'])
   copyFileSync(shell+file,'docs/admin/'+file);
-for(const file of ['entry.js','login.css'])copyFileSync(ui+file,'docs/admin/'+file);
+copyFileSync(ui+'entry.js','docs/admin/entry.js');
 for(const file of ['mono.woff2','sega.ttf'])copyFileSync(dest+file,'docs/admin/'+file);
+// Eleventy copies this stylesheet before the optimizer fingerprints its artwork.
+const css = readFileSync('docs/admin/login.css','utf8');
+for (const [, path] of css.matchAll(/url\(["']?(\/[^)"']+)["']?\)/g)) {
+  if (!existsSync('docs' + path)) throw new Error('Missing admin asset ' + path);
+}
 copyFileSync(shell+'passwordless-entry.css','docs/admin/account.css');
 const items = [], images = {};
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
