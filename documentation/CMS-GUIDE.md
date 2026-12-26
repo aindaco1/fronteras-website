@@ -20,8 +20,8 @@ recipients and branded notifications, use [Forms](FORMS.md).
 4. **Publish** and confirm only when the draft and media are ready for the
    public website and its public Git history. Reopen Preview if more than
    15 minutes have passed. The approval applies to that revision alone.
-5. Reload to check progress. The publisher checks for an approved entry
-   every 15 minutes. Scheduling and site builds can take longer. Check
+5. Reload to check progress. Approval requests a build immediately. A scheduled
+   check picks up missed approvals every 15 minutes. Scheduling and site builds can take longer. Check
    [Actions](https://github.com/aindaco1/fronteras-website/actions) and
    open the public page and listing after deployment. If the entry needs
    review, check its fields and artwork before trying again. For a stuck
