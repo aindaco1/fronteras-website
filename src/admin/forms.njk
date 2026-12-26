@@ -10,4 +10,5 @@ backgroundcolor: 39ff14
   <p role="status" tabindex="-1">Checking access…</p>
   <div data-workspace></div>
 </main>
-{% if assetPaths.forms %}<script type="module" src="{{ assetPaths.forms }}sponsor-admin.js"></script>{% endif %}
+{% if assetPaths.forms %}<link rel="stylesheet" href="{{ assetPaths.forms }}email-list.css">
+<script type="module" src="{{ assetPaths.forms }}sponsor-admin.js"></script>{% endif %}

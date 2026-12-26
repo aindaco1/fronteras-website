@@ -23,6 +23,8 @@ test('sponsor page, keyboard, no-script fallback, drafts and inbox on the festiv
   const admin=await open('/admin/forms/',1280);
   const click=name=>admin.getByRole('button',{name,exact:true}).click();
   await click('Open local admin');
+  await admin.getByText('alonso@dustwave.xyz',{exact:true}).waitFor();
+  await admin.getByLabel('Send submissions to').fill('Team@example.test,TEAM@example.test');
   await click('Add question');
   await admin.locator('fieldset').last().getByLabel('Label').fill('Company website');
   await click('Save draft');
@@ -48,6 +50,8 @@ test('sponsor page, keyboard, no-script fallback, drafts and inbox on the festiv
   admin.on('dialog',dialog=>dialog.accept());
   await click('Publish');
   await admin.locator('[role=status]').filter({hasText:'Updated'}).waitFor();
+  await admin.getByText('team@example.test',{exact:true}).waitFor();
+  assert.equal(await admin.locator('.admin-email-list .admin-items__item').count(),2);
   await visitor.reload();
   await visitor.getByLabel('Company website').waitFor();
   await admin.setViewportSize({width:375,height:900});

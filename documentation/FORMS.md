@@ -4,7 +4,7 @@ The festival owns its form, English copy, inbox and delivery. Pages CMS continue
 to manage festival content. No Community login, D1 binding, admin address or
 secret is shared. Form Core validates the English schema and returns only
 public fields. Worker Core provides Turnstile, email preparation, response limits
-and retry helpers. Admin Shell supplies responsive widget sizing.
+and retry helpers. Admin Shell supplies responsive widget sizing and the multi-email input.
 
 ## Local review
 
@@ -26,6 +26,10 @@ discards everything. `FORMS_PORT` changes the port.
 - Name and email are required. Message remains optional. The editor allows
   extra short and long questions. Publish opens intake. Pause stops submissions.
   A draft or a restored version remains private until published.
+- **Send submissions to** defaults to `alonso@dustwave.xyz`. Enter or paste
+  up to five addresses. Clear the list for inbox-only collection. Each gets
+  a separate notice on new submissions after publication. Removing a recipient
+  stops future attempts. Only authorized festival admins can open the inbox.
 - The inbox reads each answer with its original field labels. Notifications
   contain a private link and a reference. The visitor's email supplies Reply-To.
   The scheduler removes responses and queued mail after 90 days. Backups
@@ -34,14 +38,24 @@ discards everything. `FORMS_PORT` changes the port.
 - No JavaScript, failed API loads or blocked verification leave the festival
   contact email available. The browser never retries through another provider.
 
+## Recipient rollback
+
+Before reverting the Worker, hold delivery and restore the original single
+address and legacy opt-in definition from the pre-upgrade backup. Retain
+the expanded queue table and entry history. Review any remaining multi-address
+jobs before re-enabling delivery. A page-only rollback can keep the new Worker.
+
 ## Before enabling the site
 
-1. Publish and verify Platform `2e9d35d7bf12cec64160eada9e291b3090ddb4f1`
-   with Form Core 0.1.0, Worker Core 0.24.0 and Admin Shell 0.26.0 first.
-   The old festival pin was `5009d9deea1d9d3a958d00e6ccbc2786f9fdd2e1`.
+1. Publish and verify Platform `de2b17a2b212e8c503f0267d2a913ce5fd7e1379`
+   with Form Core 0.2.0, Worker Core 0.24.0 and Admin Shell 0.27.0 first.
+   The previous pin is `2e9d35d7bf12cec64160eada9e291b3090ddb4f1`.
 2. Confirm the site origin, the contact address from site metadata, festival
    administrators and 90-day policy. Bind an independent `FORMS_DB` in the
-   Worker configuration and apply `0001_sponsor.sql`. The checked-in config
+   Worker configuration. Apply `0001_sponsor.sql` to empty databases. Back up
+   existing storage, then apply `0002_recipients.sql` before the Worker update.
+   This keeps existing jobs, leases and provider keys and changes the unique
+   constraint to one job per entry and address. The checked-in config
    omits the production database ID, routes, administrator list and credentials.
 3. Route `/api/forms/*` on the exact festival host to the Worker. Protect
    `/admin/forms/*` and both `/api/forms/admin` and its descendants with
@@ -53,8 +67,10 @@ discards everything. `FORMS_PORT` changes the port.
    and the local address list. A plain email header grants no access.
 4. Configure `TURNSTILE_SITE_KEY` and secret `TURNSTILE_SECRET_KEY` for this
    hostname. The [server check](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)
-   requires action `sponsor`. Choose an authenticated `FORM_FROM`, an approved
-   `FORM_TO` from the festival admin list and the `RESEND_API_KEY` secret.
+   requires action `sponsor`. Choose an authenticated `FORM_FROM`
+   and the `RESEND_API_KEY` secret. Preserve the existing `FORM_TO` for old
+   versions with notices enabled. Old opt-outs remain inbox only. Review the
+   recipient list in the editor and publish to store it on the form.
    Keep `MODE` unset. Hold `FORM_EMAILS_ENABLED` off until routing and queued
    jobs have been reviewed. Check the scheduled trigger and controlled delivery.
 5. Rehearse with isolated storage. Enable `SPONSOR_ADMIN=true` first, keeping

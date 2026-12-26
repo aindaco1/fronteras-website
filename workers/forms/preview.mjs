@@ -1,6 +1,6 @@
 import { build } from 'esbuild';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { extname } from 'node:path';
 import { starter } from './src/model.js';
@@ -34,10 +34,13 @@ export async function preview(port=18806) {
   }]}));
   try {
     const db = await mf.getD1Database('FORMS_DB');
-    const sql = await readFile(new URL('./migrations/0001_sponsor.sql',import.meta.url),'utf8');
-    await db.batch(sql.split(';').map(s=>s.trim()).filter(Boolean).map(s=>db.prepare(s)));
+    const migrations = new URL('./migrations/',import.meta.url);
+    for (const name of (await readdir(migrations)).filter(name=>name.endsWith('.sql')).sort()) {
+      const sql = await readFile(new URL(name,migrations),'utf8');
+      await db.batch(sql.split(';').map(s=>s.trim()).filter(Boolean).map(s=>db.prepare(s)));
+    }
     const env = {...bindings,FORMS_DB:db};
-    await edit(env,admin,{revision:0,operation:'publish',draft:{...starter(),notify:true}});
+    await edit(env,admin,{revision:0,operation:'publish',draft:starter()});
     return {origin,env,db,mf,dispose:()=>mf.dispose()};
   } catch (error) { await mf.dispose();throw error; }
 }
