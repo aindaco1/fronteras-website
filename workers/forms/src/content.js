@@ -1,3 +1,4 @@
+import { notifyPublisher } from './publisher.js';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { sha256BytesHex } from '@dustwave/worker-core/crypto';
 import { readBoundedBytes } from '@dustwave/worker-core/response-body';
@@ -18,7 +19,8 @@ async function workflow(request, env) {
   const c = verified?.payload;
   require(c?.repository_id === '608136986' && c.ref === 'refs/heads/main' &&
     c.workflow_ref === 'aindaco1/fronteras-website/.github/workflows/content.yml@refs/heads/main' &&
-    ['schedule','workflow_dispatch'].includes(c.event_name), 'unauthorized', 403);
+    (['schedule','workflow_dispatch'].includes(c.event_name) ||
+      (c.event_name==='repository_dispatch' && c.actor==='fronteras-festival-publishing[bot]')), 'unauthorized', 403);
 }
 
 const record = row => ({ id:row.id, revision:row.revision, sha:row.sha, state:row.state, updatedAt:row.updated,
@@ -129,5 +131,6 @@ export async function content(request,env,url) {
   await mutate(db,db.prepare(`UPDATE content_drafts SET state='queued',updated=?,preview=NULL
     WHERE revision=? AND preview=? AND reviewer=? AND until_ms>? AND state IN ('draft','failed')`)
     .bind(now,revision,key,actor,now),actor,op,revision);
-  return json({id,pending:true});
+  const notified=await notifyPublisher(env);
+  return json({id,pending:true,notified});
 }

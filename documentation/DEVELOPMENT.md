@@ -41,8 +41,14 @@ Never place drafts, access lists or local review state in that artifact.
    D1 stores drafts, staged images and an audit trail. Preview tokens last
    15 minutes and apply only to the same editor and revision.
 3. `/api/forms/publications` accepts only a signed GitHub Actions identity
-   for this repository, audience and main-branch publisher on a schedule
-   or manual run. No personal token or application key is required. The
+   for this repository, audience and main-branch publisher. The private
+   Fronteras Festival Publishing app is installed only on this repository.
+   Keep its ID, installation ID and PKCS8 signing key in the Worker secret
+   `PUBLISHING_APP` as JSON fields `id`, `installation` and `key`. A publish
+   approval requests a short-lived installation token for this repository
+   and sends only a `festival-approved` event. The scheduled check remains
+   available during rotation or an outage. Remove the secret to disable
+   immediate dispatch. The
    check job reads the queue without logging drafts. A separate job with
    repository write permission validates one approved revision against
    its source digest, decodes media, builds, commits the selected files and
@@ -59,7 +65,7 @@ Never place drafts, access lists or local review state in that artifact.
    intact. Edit via reviewed Git changes until the dashboard returns.
    GitHub Pages continues hosting the site independently of the retired
    Pages CMS configuration. Remove only this repository from the legacy
-   app installation when account confirmation is available.
+   app installation after narrowing the installation to the sites still using it.
 
 ## Sponsor form
 

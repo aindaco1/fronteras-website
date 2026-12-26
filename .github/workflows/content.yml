@@ -1,5 +1,7 @@
 name: Publish approved festival content
 on:
+  repository_dispatch:
+    types: [festival-approved]
   workflow_dispatch:
   schedule:
     - cron: '8,23,38,53 * * * *'
