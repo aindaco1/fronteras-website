@@ -154,3 +154,44 @@ test('local editing uses real pages and only writes to the disposable review cop
   await status('Published');
   assert.deepEqual(errors, []);
 });
+
+test('hosted dashboard uses a private draft, review and explicit approval', async t => {
+  const { preview } = await import('../workers/forms/preview.mjs');
+  const { origin, dispose, db } = await preview(18819);
+  t.after(dispose);
+  const url = origin + '/admin/forms/content/';
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(7000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('dialog', d => d.accept());
+  await page.route('**/*', r => r.request().url().startsWith(origin+'/') ? r.continue() : r.abort());
+  assert.notEqual((await page.request.get(origin+'/api/forms/admin/content/drafts')).status(),200);
+  assert.ok((await page.request.post(origin+'/api/forms/review',{headers:{Origin:origin}})).ok());
+  for (const kind of ['posts','installations','films','sponsors']) {
+    await page.goto(url+'#'+kind);
+    const card = page.locator('.card[href^="#'+kind+'/"]').first();
+    await card.waitFor();
+    await card.click();
+    await page.locator('#editor').waitFor();
+    await page.setViewportSize({width:390,height:850});
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),kind);
+  }
+  await page.goto(url+'#sponsors/dust-wave');
+  const tier = page.getByLabel('Sponsorship Tier');
+  await tier.selectOption('partner');
+  const click = name => page.getByRole('button',{name,exact:true}).click();
+  await click('Save draft');
+  await page.locator('#status').filter({hasText:'Draft saved'}).waitFor();
+  await page.reload();
+  await tier.waitFor();
+  assert.equal(await tier.inputValue(),'partner');
+  await click('Preview');
+  await page.frameLocator('iframe').getByText('Editorial preview',{exact:false}).waitFor();
+  await click('Publish');
+  await page.getByText(/Publishing · reload/).waitFor();
+  assert.equal(await db.prepare('SELECT state FROM content_drafts').first('state'),'queued');
+  assert.deepEqual(errors,[]);
+});

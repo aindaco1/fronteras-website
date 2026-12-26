@@ -19,13 +19,47 @@ stop the server, preserve any work and move that directory aside. A fresh
 launch starts from the new committed source. Never copy the review directory
 into the published site.
 
-`scripts/content/source.mjs` reads the two approved collections in
-`.pages.yml` and replaces only changed YAML values. The local service checks
-source and draft revisions, builds previews in temporary directories, and
-requires a matching preview before a local commit. The browser uses the
-pinned Admin Shell rich-text controls. Design Core supplies select spacing
-and editor containment. Hosted access and remote publication remain out of
-scope for the local launcher.
+## Festival publishing
+
+The [schema](../scripts/content/collections.json) and `scripts/content/source.mjs`
+own paths, fields and validation. Admin Shell 0.28.0 handles rich text and
+source spans. Design Core supplies the select caret and editor bounds.
+Git remains authoritative. Keep original YAML, body markup, old gallery
+folders, nested credits and references intact. CI packages the editor,
+catalog of public entries and image previews after media optimization.
+Never place drafts, access lists or local review state in that artifact.
+
+1. Preserve the [existing form settings](FORMS.md), routes, secrets and
+   D1 binding. Record a recovery bookmark and apply the additive
+   `0004_content.sql` before updating the Worker. Set `CONTENT_PUBLISHERS`
+   to the comma-separated subset of `ADMIN_EMAILS` permitted to publish.
+   An empty list denies access. Protect `/admin/forms/*` and
+   `/api/forms/admin/*` with festival Access. Test anonymous denial and
+   recheck the public sponsor form.
+2. Serve the dashboard at `/admin/forms/content/`. Its private API checks
+   the signed Access identity, allowlists, request origin and revision.
+   D1 stores drafts, staged images and an audit trail. Preview tokens last
+   15 minutes and apply only to the same editor and revision.
+3. `/api/forms/publications` accepts only a signed GitHub Actions identity
+   for this repository, audience and main-branch publisher on a schedule
+   or manual run. No personal token or application key is required. The
+   check job reads the queue without logging drafts. A separate job with
+   repository write permission validates one approved revision against
+   its source digest, decodes media, builds, commits the selected files and
+   pushes without force. It invokes the existing Pages workflow on main.
+   Run **Publish approved festival content** manually to expedite a check.
+4. Check both publication and deployment. A commit receipt alone does not
+   confirm the public page. A rejected draft stays editable. For an
+   interrupted push, rerun the publisher to reconcile its revision. For
+   a committed change whose build failed, fix the build and rerun
+   **Build and Deploy**. Revert a bad content commit in Git and redeploy.
+5. To roll back the editor, pause the publication workflow, check any
+   in-flight jobs, preserve D1, and revert the website and Platform pin
+   together. Restore the matching Worker version. Leave the added tables
+   intact. Edit via reviewed Git changes until the dashboard returns.
+   GitHub Pages continues hosting the site independently of the retired
+   Pages CMS configuration. Remove only this repository from the legacy
+   app installation when account confirmation is available.
 
 ## Sponsor form
 
@@ -90,7 +124,7 @@ CI defaults can be adjusted with `MEDIA_IMAGE_QUALITY` (80), `MEDIA_VIDEO_CRF` (
 - **Static site generator:** Eleventy v3, configured in [.eleventy.js](../.eleventy.js).
 - **Templates:** Nunjucks layouts and HTML processing; Liquid processing for Markdown. Page source formats include `.md`, `.njk`, `.html`, and `.liquid`.
 - **Styling:** Sass, compiled from [index.scss](../src/_includes/css/index.scss).
-- **CMS:** Pages CMS, with collection paths, fields, defaults, and media upload folders defined in [.pages.yml](../.pages.yml).
+- **CMS:** [Festival dashboard](#festival-publishing) with a versioned [collection schema](../scripts/content/collections.json).
 - **Collections:** Posts in `src/posts/`, custom tags via [_11ty/getTagList.js](../_11ty/getTagList.js), and film, installation, and sponsor collections defined in `.eleventy.js`. Festival collections currently filter the 2023 and 2025 editions.
 - **Site metadata:** [metadata.json](../src/_data/metadata.json); the configured domain is `fronterasmicrofilm.com`, also used in [CNAME](../CNAME) and the sitemap configuration.
 
@@ -128,7 +162,7 @@ not modify media; optimization remains restricted to CI.
   in each module that needs them. Use `math.div()` from `sass:math` for division.
 - Use Luxon through the `readableDate` and `htmlDateString` filters. Format display dates as `dd LLL yyyy` in UTC.
 - Reuse the existing layouts and components. Use Colcade for two-column masonry grids and initialize it inside `window.addEventListener('load', ...)`.
-- When adding CMS fields, update `.pages.yml`, the relevant layout or collection logic, and the corresponding section of the CMS guide together. Check existing entries as well as newly created content. Adding a festival year also requires reviewing Eleventy's year-specific collections and the pages that consume them.
+- When adding CMS fields, update `scripts/content/collections.json`, the relevant layout or collection logic, and the corresponding section of the CMS guide together. Check existing entries as well as newly created content. Adding a festival year also requires reviewing Eleventy's year-specific collections and the pages that consume them.
 
 ## Validation
 

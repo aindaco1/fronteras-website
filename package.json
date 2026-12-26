@@ -4,7 +4,7 @@
   "description": "A starter repository for a blog web site using the Eleventy static site generator.",
   "scripts": {
     "build": "npm run clean && npm run sass && ELEVENTY_ENV=production eleventy && node shared/dust-wave-platform/packages/site-shell/bin/preview-assets.mjs docs festival-share '#1d1716' && npm run test:performance",
-    "build:ci": "node scripts/optimize-media.mjs --check && npm run build && node scripts/optimize-media.mjs && npm run test:performance:ci",
+    "build:ci": "node scripts/optimize-media.mjs --check && npm run build && node scripts/optimize-media.mjs && npm run test:performance:ci && node scripts/content/build.mjs",
     "clean": "rm -rf dev docs",
     "clean:artifacts": "npm run clean && rm -rf playwright-report test-results .cache/jev .cache/jev-candidates",
     "sass": "sass --fatal-deprecation=import --style=compressed --no-source-map src/_includes/css/index.scss src/_includes/css/index.css",
@@ -23,7 +23,7 @@
     "watch:eleventy": "ELEVENTY_ENV=development eleventy --serve",
     "watch:sass": "npm run sass -- --watch",
     "preview:content": "npm run build:forms && node scripts/content/preview.mjs",
-    "test:content": "npm run build:forms && node --test tests/content.test.mjs tests/browser-content.mjs"
+    "test:content": "npm run build:forms && node scripts/content/build.mjs && node --test tests/content.test.mjs tests/browser-content.mjs"
   },
   "repository": {
     "type": "git",

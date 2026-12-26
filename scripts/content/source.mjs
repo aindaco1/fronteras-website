@@ -1,6 +1,8 @@
-import { readFileSync } from 'node:fs';
+import schema from './collections.json' with { type: 'json' };
+import * as yaml from 'yaml';
+import { openFrontmatter, proseRegions } from '../../shared/dust-wave-platform/packages/admin-shell/src/editor-source.js';
 import { isDeepStrictEqual as same } from 'node:util';
-import { parseDocument, parse, isMap, isSeq, isScalar } from 'yaml';
+import { parseDocument, isMap, isSeq, isScalar } from 'yaml';
 import { DOMParser } from 'linkedom';
 import { sanitizeClipboardHtml, RICH_TEXT_POLICY } from '../../shared/dust-wave-platform/packages/admin-shell/src/editor-codec.js';
 
@@ -14,17 +16,26 @@ export function check(ok, message, status) {
   if (!ok) throw new ContentError(message, status);
 }
 
-// Paths and permissions stay independent of editable schema metadata.
-const schema = parse(readFileSync('.pages.yml', 'utf8'));
-export const collections = Object.fromEntries(['films', 'sponsors'].map(kind => {
-  const item = schema.content.find(section => section.name === kind);
-  check(item?.path === 'src/extrapages/' + kind && item.format === 'yaml-frontmatter', 'Check the CMS contract.');
-  const fields = item.fields.filter(field => !field.hidden);
-  for (const field of fields) {
-    check(['string', 'select', 'image', 'object', 'rich-text'].includes(field.type), 'Unsupported field ' + field.name);
-  }
-  return [kind, { ...item, fields }];
-}));
+// These are the only writable roots. Changing a label cannot change a destination.
+const paths = { films: 'src/extrapages/films', sponsors: 'src/extrapages/sponsors',
+  installations: 'src/extrapages/installations', posts: 'src/posts' };
+export const collections = Object.fromEntries(Object.entries(paths).map(([kind, path]) =>
+  [kind, { ...schema[kind], path, extension: kind === 'posts' ? '.md' : '.njk' }]));
+export const imagePattern = /^\/img\/[\w-]+\/[\w.-]+\.(gif|png|jpe?g|webp)$/i;
+export function locationFor(id) {
+  check(typeof id === 'string' && /^(films|sponsors|installations|posts)\/[a-z0-9][\w-]{0,124}$/.test(id), 'Unknown record.', 404);
+  const [kind, slug] = id.split('/');
+  const { path, extension } = collections[kind];
+  return { kind, slug, path: path + '/' + slug + extension };
+}
+export function empty(kind) {
+  const initial = { posts: 'layout: layouts/post.njk', films: 'layout: layouts/film.njk',
+    installations: 'layout: layouts/installation.njk', sponsors: 'tier: sponsor' };
+  return '---\n' + initial[kind] + '\n---\n';
+}
+export function mediaRoots(kind) {
+  return [...new Set(collections[kind].fields.filter(f => f.type === 'image').map(f => f.options.path))];
+}
 
 export function split(source) {
   const match = source.match(/^(---[ \t]*\r?\n)([\s\S]*?)(^---[ \t]*(?:\r?\n|$)[\s\S]*)$/m);
@@ -36,10 +47,15 @@ export function split(source) {
 }
 
 export function inspectSource(kind, source) {
-  const { data } = split(source);
+  const { data, body } = openFrontmatter(source, yaml);
   const values = {};
   for (const { name, fields } of collections[kind].fields) {
-    if (!(name in data)) continue;
+    if (name === 'body') {
+      values.body = proseRegions(body).map(r => r.text);
+      if (!body.trim()) values.body = [''];
+      continue;
+    }
+    if (!Object.hasOwn(data, name)) continue;
     values[name] = fields ? data[name].map((row, index) => ({
       index, ...Object.fromEntries(fields.filter(f => f.name in row).map(f => [f.name, row[f.name]]))
     })) : data[name];
@@ -74,10 +90,24 @@ function validate(fields, data, before) {
         const old = before.authors?.[index] || {};
         return { ...old, ...validate(field.fields, row, old) };
       });
+    } else if (name === 'body') {
+      check(Array.isArray(value) && value.length === before.body.length, 'Keep each protected section in place.');
+      check(value.every((line, i) => line === before.body[i] || (typeof line === 'string' && line.length <= 12000 &&
+        !/[<>\x00]|\{[{%#]|(?:javascript|vbscript|data)\s*:|!\[|^\s*---/im.test(line))), 'Use ordinary text and safe links.');
+      values[name] = value;
+    } else if (name === 'showAllFilms') {
+      check(typeof value === 'boolean', 'Check the screening setting.');
+      values[name] = value;
+    } else if (name === 'galleryImages' || name === 'filmsScreened') {
+      check(Array.isArray(value) && value.length <= 100 && new Set(value).size === value.length &&
+        value.every(v => typeof v === 'string' && v.length <= 300 && !/[<>{}\r\n]/.test(v) &&
+        (name !== 'galleryImages' || (imagePattern.test(v) && (v.startsWith('/img/installations/') || before[name]?.includes(v))))),
+      'Check the list of images or films.');
+      values[name] = value;
     } else if (field.type === 'select') {
       const list = field.options.multiple ? value : [value];
       check(Array.isArray(list) && list.length && new Set(list).size === list.length &&
-        list.every(v => field.options.values.includes(v) || (name === 'backgroundcolor' && /^[0-9a-f]{6}$/i.test(v))),
+        list.every(v => typeof v === 'string' && (field.options.values.includes(v) || (name === 'tags' && /^[\w-]+$/.test(v)) || (name === 'backgroundcolor' && /^[0-9a-f]{6}$/i.test(v)))),
       'Check ' + field.label + '.');
       values[name] = value;
     } else {
@@ -88,6 +118,11 @@ function validate(fields, data, before) {
         continue;
       }
       check(!/[<>"\r\n]/.test(value), 'Use plain text for ' + field.label + '.');
+      if (name === 'date') {
+        const day = value.slice(0, 10);
+        check(/^\d{4}-\d{2}-\d{2} (?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(value)
+          && Number.isFinite(Date.parse(day)) && new Date(day).toISOString().startsWith(day), 'Check the date and time.');
+      }
       if (name === 'url') check(/^https:\/\/[^\s\\]+$/i.test(value) && URL.canParse(value), 'Use an HTTPS website address.');
       if (name === 'instagram') check(/^[a-zA-Z0-9._]{0,30}$/.test(value), 'Enter the handle without @.');
       if (name === 'youtubeId') check(!value || /^[\w-]{11}$/.test(value), 'Enter the 11-character YouTube ID.');
@@ -151,6 +186,20 @@ export function patchSource(kind, source, data) {
   const original = inspectSource(kind, source);
   const changes = validate(collections[kind].fields, data, original);
   if (!Object.keys(changes).length) return source;
+  if (!changes.authors) {
+    const document = openFrontmatter(source, yaml);
+    let body = document.body;
+    if (changes.body) {
+      const regions = proseRegions(body);
+      if (!body.trim()) body = changes.body[0];
+      else for (let i = regions.length - 1; i >= 0; i--) {
+        const { start, end } = regions[i];
+        body = body.slice(0, start) + changes.body[i] + body.slice(end);
+      }
+      delete changes.body;
+    }
+    return document.patch(changes, body);
+  }
   const { start, end, root, text } = split(source);
   const output = start + replaceFields(text, root, changes, start.endsWith('\r\n') ? '\r\n' : '\n') + end;
   const after = inspectSource(kind, output);
