@@ -31,6 +31,11 @@ test('sponsor page, keyboard, no-script fallback, drafts and inbox on the festiv
   await admin.getByText('Draft saved.',{exact:false}).waitFor();
   const visitor=await open('/sponsor/',375);
   await visitor.locator('[type=submit]:enabled').waitFor();
+  for (const width of [1280,320,375]) {
+    await visitor.setViewportSize({width,height:890});
+    const widget=await visitor.locator('.sponsor-verification').boundingBox();
+    assert.ok(widget.width>0 && widget.width<=300);
+  }
   assert.equal(await visitor.getByLabel('Company website').count(),0);
   assert.equal(await visitor.locator('form[action*=formspree]').count(),0);
   assert.equal(await visitor.evaluate(()=>document.documentElement.scrollWidth),375);
