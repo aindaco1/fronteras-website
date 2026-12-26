@@ -16,11 +16,23 @@ writeFileSync(dest + 'content.css',compile(ui + 'content.scss',{style:'compresse
 copyFileSync('src/_includes/fonts/Sega.TTF',dest + 'sega.ttf');
 copyFileSync('node_modules/@fontsource/roboto-mono/files/roboto-mono-latin-400-normal.woff2',dest + 'mono.woff2');
 writeFileSync(dest + 'index.html',readFileSync(ui + 'index.html','utf8')
-  .replace('Local preview','Festival admin')
+   .replace('<span class="local">Local preview</span>','<button data-account type="button">Account</button>')
   .replace('<head>',`<head>
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">`));
+const login=readFileSync(ui+'login.html','utf8');
+mkdirSync('docs/admin/enter',{recursive:true});
+writeFileSync('docs/admin/index.html',login);
+writeFileSync('docs/admin/enter/index.html',login.replace('Website admin</h1>','Confirm sign-in</h1>')
+  .replace(/<label>[\s\S]*?<button /,'<button ').replace('Email me a sign-in link','Continue to dashboard')
+  .replace('Your link will be valid for 15 minutes.','Only continue if you requested this email.')
+  .replace(/<a href=.*?<\/a>/,'<a href="/admin/">Request another link</a>'));
+for(const file of ['passwordless-entry.js','api-client.js','passwordless-session.js','turnstile-browser.js'])
+  copyFileSync(shell+file,'docs/admin/'+file);
+for(const file of ['entry.js','login.css'])copyFileSync(ui+file,'docs/admin/'+file);
+for(const file of ['mono.woff2','sega.ttf'])copyFileSync(dest+file,'docs/admin/'+file);
+copyFileSync(shell+'passwordless-entry.css','docs/admin/account.css');
 const items = [], images = {};
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 for (const [kind, {path,extension}] of Object.entries(collections)) {

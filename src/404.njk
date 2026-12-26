@@ -1,0 +1,46 @@
+---
+layout: layouts/base.njk
+title: Page not found · Fronteras Micro-film Festival
+permalink: 404.html
+eleventyExcludeFromCollections: true
+noindex: true
+navlogo: fronteras
+backgroundcolor: 39ff14
+sitemap:
+  ignore: true
+---
+<main class="lost-signal">
+  <div class="lost-copy">
+    <p class="lost-label">Error 404</p>
+    <h1>Lost signal.</h1>
+    <p>We couldn’t find that page. Head back to the festival or browse the films.</p>
+    <div class="lost-links">
+      <a href="/">Festival home <span aria-hidden="true">↗</span></a>
+      <a href="/films/">Browse films <span aria-hidden="true">→</span></a>
+    </div>
+  </div>
+  <div class="lost-tv" aria-hidden="true">
+    <img src="/img/home/crt-tv-green-front.jpg" alt="" width="800" height="800">
+    <span>404</span>
+  </div>
+</main>
+<style>
+.lost-signal{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:5vw;width:min(90%,1220px);margin:clamp(3rem,9vw,8rem) auto;color:#10100f}
+.lost-copy p{font-size:clamp(1rem,1.5vw,1.22rem);line-height:1.55;max-width:37ch;margin:0}
+.lost-copy .lost-label{display:inline-block;padding:.18em .68em;background:#10100f;color:#39ff14;font-size:.95rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;transform:rotate(-3deg)}
+.lost-copy h1{font:italic 900 clamp(3rem,8.3vw,7.6rem)/1 Arial,sans-serif;color:#10100f;letter-spacing:-.075em;margin:.19em 0 .24em;text-shadow:4px 4px 0 #fff}
+.lost-links{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem;margin-top:2rem}
+.lost-links a{display:inline-flex;align-items:center;justify-content:space-between;gap:1em;border:3px solid #10100f;padding:.78em 1em;font:700 1rem/1.2 "Roboto Mono",monospace;color:#10100f;text-decoration:none;background:transparent}
+.lost-links a:first-child{background:#10100f;color:#fff}
+.lost-links a:is(:hover,:focus-visible){background:#fff;color:#10100f;box-shadow:4px 4px #10100f}
+.lost-tv{position:relative;transform:rotate(3deg);box-shadow:9px 10px #10100f;border:4px solid #10100f;background:#39ff14;container-type:inline-size}
+.lost-tv img{display:block;width:100%;height:auto;margin:0;mix-blend-mode:multiply}
+.lost-tv span{position:absolute;left:64%;top:39%;transform:translate(-50%,-50%) rotate(-15deg) skew(-9deg);font:normal 19cqw/1 Sega,monospace;letter-spacing:-.055em;color:#151716}
+@media(max-width:760px){
+  .lost-signal{grid-template-columns:1fr;width:min(86%,460px);gap:2.2rem;margin:2rem auto 4rem}
+  .lost-tv{grid-row:1;width:min(72%,31vh);justify-self:center;box-shadow:6px 7px #10100f}
+  .lost-copy h1{font-size:clamp(3.2rem,15vw,5.5rem)}
+  .lost-links{gap:.6rem;margin-top:1.25rem}
+  .lost-links a{padding:.8em;font-size:.88rem;gap:.42em}
+}
+</style>

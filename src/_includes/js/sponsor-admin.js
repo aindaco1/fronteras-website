@@ -10,7 +10,7 @@ let dirty = false;
 async function request(path = '', body) {
   const response = await fetch(path === '/review' ? '/api/forms/review' : endpoint + path, {
     method: body ? 'POST' : 'GET', cache: 'no-store', credentials: 'same-origin',
-    ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
+    ...(body ? { headers: { 'Content-Type': 'application/json','x-dustwave-csrf': document.querySelector('meta[name=csrf]')?.content||'' }, body: JSON.stringify(body) } : {})
   });
   if (!response.ok) {
     const result = await response.json().catch(() => ({}));

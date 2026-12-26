@@ -22,7 +22,7 @@ into the published site.
 ## Festival publishing
 
 The [schema](../scripts/content/collections.json) and `scripts/content/source.mjs`
-own paths, fields and validation. Admin Shell 0.28.0 handles rich text and
+own paths, fields and validation. Admin Shell 0.29.0 handles rich text and
 source spans. Design Core supplies the select caret and editor bounds.
 Git remains authoritative. Keep original YAML, body markup, old gallery
 folders, nested credits and references intact. CI packages the editor,
@@ -31,13 +31,12 @@ Never place drafts, access lists or local review state in that artifact.
 
 1. Preserve the [existing form settings](FORMS.md), routes, secrets and
    D1 binding. Record a recovery bookmark and apply the additive
-   `0004_content.sql` before updating the Worker. Set `CONTENT_PUBLISHERS`
-   to the comma-separated subset of `ADMIN_EMAILS` permitted to publish.
-   An empty list denies access. Protect `/admin/forms/*` and
-   `/api/forms/admin/*` with festival Access. Test anonymous denial and
-   recheck the public sponsor form.
-2. Serve the dashboard at `/admin/forms/content/`. Its private API checks
-   the signed Access identity, allowlists, request origin and revision.
+   `0004_content.sql` and `0005_admin.sql` before updating the Worker.
+   Bind `FESTIVAL_OWNER` as a secret for the single administrator who
+   can grant or revoke access. A revocation clears the user's sessions.
+   Test anonymous denial and recheck the public sponsor form.
+2. Sign in at `/admin/` to open `/admin/forms/content/`. Its private API
+   checks the session, current grant, request origin, CSRF token and revision.
    D1 stores drafts, staged images and an audit trail. Preview tokens last
    15 minutes and apply only to the same editor and revision.
 3. `/api/forms/publications` accepts only a signed GitHub Actions identity

@@ -56,7 +56,7 @@ jobs before re-enabling delivery. A page-only rollback can keep the new Worker.
 ## Before enabling the site
 
 1. Publish and verify the Platform revision in the [pin test](../tests/platform.test.mjs)
-   first. Branded notices use Worker Core 0.25.0. Roll back the Worker and its
+   first. Branded notices use Worker Core 0.26.0. Roll back the Worker and its
    matching dependency pin together. Leave existing mail jobs intact.
 2. Confirm the site origin, the contact address from site metadata, festival
    administrators and 90-day policy. Bind an independent `FORMS_DB` in the
@@ -72,14 +72,14 @@ jobs before re-enabling delivery. A page-only rollback can keep the new Worker.
    for scheduled cleanup. See [publishing setup](DEVELOPMENT.md#festival-publishing).
    The checked-in config
    omits the production database ID, routes, administrator list and credentials.
-3. Route `/api/forms/*` on the exact festival host to the Worker. Protect
-   `/admin/forms/*` and both `/api/forms/admin` and its descendants with
-   the same festival Cloudflare Access application. Keep the sponsor endpoint
-   public. Set `ACCESS_ISSUER` to the HTTPS team origin without a trailing
-   slash, `ACCESS_AUD` to the application audience, and `ADMIN_EMAILS` to
-   the comma-separated festival super admins. The Worker checks the
-   [signed assertion](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/)
-   and the local address list. A plain email header grants no access.
+3. Route `/api/forms/*`, `/admin/forms*` and `/v1/admin/*` on the festival
+   host to the Worker. Keep `/admin/`, `/admin/enter/` and the sponsor endpoint
+   public. Set the `FESTIVAL_OWNER` secret independently of the notification
+   recipients. Sign-in checks the `fronteras_admin` Turnstile action and
+   sends a one-use link through Resend. Links expire after 15 minutes.
+   Sessions expire after 12 hours. The Worker checks grants on each request.
+   Apply the auth migration before switching routes. When rolling back to a
+   release that relied on Access, restore the previous edge protection first.
 4. Configure `TURNSTILE_SITE_KEY` and secret `TURNSTILE_SECRET_KEY` for this
    hostname. The [server check](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)
    requires action `sponsor`. Choose an authenticated `FORM_FROM`

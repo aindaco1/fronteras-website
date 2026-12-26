@@ -219,6 +219,6 @@ checks all four collections, a saved draft across reloads, the phone view
 and explicit publication approval. Worker tests cover authorization,
 stale revisions and one-use previews. Source tests exercise every existing
 record. Run `actionlint` on both workflows. After a release verify the
-Access redirects, an unauthorized queue denial, an empty signed workflow
+dashboard sign-in redirects, an unauthorized queue denial, an empty signed workflow
 check, the public form and representative public listings. Keep production
 free of test submissions and synthetic publications.
