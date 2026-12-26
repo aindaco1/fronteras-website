@@ -9,6 +9,7 @@ test('only the Fronteras repository receives an empty wake-up event',async()=>{
   const calls=[];
   const post=async(url,request)=>{
     calls.push(url);
+    assert.equal(request.redirect,'manual');
     const data=JSON.parse(request.body);
     if(calls.length===1){
       await jwtVerify(request.headers.Authorization.slice(7),publicKey,{issuer:'1'});
