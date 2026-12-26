@@ -30,8 +30,14 @@ discards everything. `FORMS_PORT` changes the port.
   up to five addresses. Clear the list for inbox-only collection. Each gets
   a separate notice on new submissions after publication. Removing a recipient
   stops future attempts. Only authorized festival admins can open the inbox.
-- The inbox reads each answer with its original field labels. Notifications
-  contain a private link and a reference. The visitor's email supplies Reply-To.
+- Choose **Include in email** on each question and publish. Name, email and
+  message start selected. New custom questions start unchecked. Blank answers
+  are omitted. Clear all fields to send only the reference and inbox link.
+  The visitor's email still supplies Reply-To. The private inbox keeps the
+  complete submission with the original labels.
+- Both plain text and festival-branded HTML use the same selected answers.
+  The Worker freezes both parts
+  before the first attempt, so retries retain their original content.
   The scheduler removes responses and queued mail after 90 days. Backups
   and mailbox retention are separate. Delivery status `accepted` records a
   provider receipt. Reconcile `uncertain` jobs before attempting another send.
@@ -47,15 +53,20 @@ jobs before re-enabling delivery. A page-only rollback can keep the new Worker.
 
 ## Before enabling the site
 
-1. Publish and verify Platform `de2b17a2b212e8c503f0267d2a913ce5fd7e1379`
-   with Form Core 0.2.0, Worker Core 0.24.0 and Admin Shell 0.27.0 first.
-   The previous pin is `2e9d35d7bf12cec64160eada9e291b3090ddb4f1`.
+1. Publish and verify the Platform revision in the [pin test](../tests/platform.test.mjs)
+   first. Branded notices use Worker Core 0.25.0. Roll back the Worker and its
+   matching dependency pin together. Leave existing mail jobs intact.
 2. Confirm the site origin, the contact address from site metadata, festival
    administrators and 90-day policy. Bind an independent `FORMS_DB` in the
    Worker configuration. Apply `0001_sponsor.sql` to empty databases. Back up
    existing storage, then apply `0002_recipients.sql` before the Worker update.
    This keeps existing jobs, leases and provider keys and changes the unique
-   constraint to one job per entry and address. The checked-in config
+   constraint to one job per entry and address.
+   Apply `0003_email_fields.sql` with the updated Worker to publish the three
+   built-in fields for the active form with the original single recipient,
+   no pending draft and no existing field choices. Review any skipped form
+   in the editor. To undo, restore the previous version and publish it.
+   The checked-in config
    omits the production database ID, routes, administrator list and credentials.
 3. Route `/api/forms/*` on the exact festival host to the Worker. Protect
    `/admin/forms/*` and both `/api/forms/admin` and its descendants with

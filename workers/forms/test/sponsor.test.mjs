@@ -39,8 +39,19 @@ test('isolated inbox, private projections, optional message and atomic retries',
   assert.equal((await request('sponsor',{...sent,answers:{...sent.answers,message:'changed'}})).status,409);
   const jobs = (await db.prepare('SELECT * FROM sponsor_mail').all()).results;
   assert.equal(jobs.length,1);
-  assert.ok(!JSON.parse(jobs[0].payload).text.includes('Example Company'));
-  assert.equal(JSON.parse(jobs[0].payload).reply_to,sent.answers.email);
+  const message = JSON.parse(jobs[0].payload);
+  assert.equal(message.subject,'Fronteras sponsorship inquiry');
+  for (const body of [message.text,message.html]) {
+    assert.match(body,/Example Company/);
+    assert.ok(body.includes(sent.answers.email));
+    assert.ok(body.includes(receipts[0].id));
+    assert.doesNotMatch(body,/Message!|festival@|submissionKey/);
+  }
+  assert.equal(message.reply_to,sent.answers.email);
+  assert.equal(message.headers['Auto-Submitted'],'auto-generated');
+  assert.match(message.html,/Fronteras/);
+  assert.ok(message.html.includes(receipts[0].id));
+  assert.ok(message.html.includes('href="'+env.SITE_BASE+'/admin/forms/"'));
   const data = await (await request('admin/entries/'+receipts[0].id)).json();
   assert.equal(data.answers.message,'');
   const hosted = {...env,MODE:'production',FORM_EMAILS_ENABLED:'true',RESEND_API_KEY:'fixture'};
@@ -159,4 +170,57 @@ test('the previous sponsor opt-in and pending mail survive migration',async()=>{
     db.exec("DELETE FROM sponsor_entries");
     assert.equal(db.prepare('SELECT count(*) n FROM sponsor_mail').get().n,0);
   } finally { db.close(); }
+});
+
+test('only selected answers enter sponsor mail, with original wording and escaped HTML',async t=>{
+  const {db,request,sent}=await fixture(t);
+  const {draft}=await (await request('admin')).json();
+  assert.deepEqual(draft.include,['name','email','message']);
+  const answers={...sent.answers,message:'Hello & thanks\n<script>hi</script>'};
+  const publish=(revision,include)=>request('admin',{operation:'publish',revision,draft:{...draft,include}});
+  assert.equal((await publish(1,['token'])).status,422);
+  draft.fields[2].label.en='How can we help?';
+  for(const [revision,include] of [[1,['message']],[2,[]]]) {
+    assert.ok((await publish(revision,include)).ok);
+    const response=await request('sponsor',{...sent,version:revision+1,submissionKey:crypto.randomUUID(),answers});
+    const {id}=await response.json();
+    const job=await db.prepare('SELECT payload FROM sponsor_mail WHERE entry=?').bind(id).first();
+    const payload=JSON.parse(job.payload);
+    assert.equal(payload.reply_to,answers.email);
+    for(const part of [payload.text,payload.html]){
+      assert.doesNotMatch(part,/Example Company|test@example/);
+      assert.equal(part.includes('How can we help?'),include.length>0);
+      assert.equal(part.includes('thanks'),include.length>0);
+    }
+    if(include.length){
+      assert.ok(payload.text.includes(answers.message));
+      assert.match(payload.html,/Hello &amp; thanks<br>&lt;script&gt;hi&lt;\/script&gt;/);
+      assert.doesNotMatch(payload.html,/<script>/);
+    }
+  }
+});
+
+test('sponsor upgrade preserves existing versions and skips unreviewed recipients and drafts',async t=>{
+  const {db,request}=await fixture(t);
+  const {draft}=await (await request('admin')).json();
+  const old=JSON.stringify({...draft,include:[]});
+  const {readFile}=await import('node:fs/promises');
+  const sql=await readFile(new URL('../migrations/0003_email_fields.sql',import.meta.url),'utf8');
+  const migrate=()=>db.batch(sql.split(';').filter(s=>s.trim()).map(s=>db.prepare(s)));
+  const save=async (value,active=value)=>{
+    await db.prepare('UPDATE sponsor_form SET draft=?').bind(value).run();
+    await db.prepare('UPDATE sponsor_versions SET definition=? WHERE version=1').bind(active).run();
+  };
+  await save(JSON.stringify({...draft,include:[],recipients:['team@example.test']}));
+  await migrate();
+  await save(old,JSON.stringify(draft));
+  await migrate();
+  assert.equal(await db.prepare('SELECT live FROM sponsor_form').first('live'),1);
+  await save(old);
+  await migrate();
+  await migrate();
+  assert.equal(await db.prepare('SELECT live FROM sponsor_form').first('live'),2);
+  assert.equal(await db.prepare('SELECT definition FROM sponsor_versions WHERE version=1').first('definition'),old);
+  assert.deepEqual((await (await request('admin')).json()).draft,draft);
+  assert.equal(await db.prepare("SELECT count(*) AS n FROM sponsor_audit WHERE actor='migration'").first('n'),1);
 });

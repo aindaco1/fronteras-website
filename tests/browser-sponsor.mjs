@@ -25,7 +25,16 @@ test('sponsor page, keyboard, no-script fallback, drafts and inbox on the festiv
   await click('Open local admin');
   await admin.getByText('alonso@dustwave.xyz',{exact:true}).waitFor();
   await admin.getByLabel('Send submissions to').fill('Team@example.test,TEAM@example.test');
+  const included=admin.getByRole('checkbox',{name:'Include in email'});
+  assert.equal(await included.count(),3);
+  assert.ok(await included.first().isChecked());
+  await included.first().uncheck();
   await click('Add question');
+  assert.equal(await included.last().isChecked(),false);
+  await included.last().check();
+  await click('Remove field');
+  await click('Add question');
+  assert.equal(await included.last().isChecked(),false);
   await admin.locator('fieldset').last().getByLabel('Label').fill('Company website');
   await click('Save draft');
   await admin.getByText('Draft saved.',{exact:false}).waitFor();
@@ -57,6 +66,8 @@ test('sponsor page, keyboard, no-script fallback, drafts and inbox on the festiv
   await admin.locator('[role=status]').filter({hasText:'Updated'}).waitFor();
   await admin.getByText('team@example.test',{exact:true}).waitFor();
   assert.equal(await admin.locator('.admin-email-list .admin-items__item').count(),2);
+  assert.equal(await included.first().isChecked(),false);
+  assert.ok(await included.nth(1).isChecked());
   await visitor.reload();
   await visitor.getByLabel('Company website').waitFor();
   await admin.setViewportSize({width:375,height:900});

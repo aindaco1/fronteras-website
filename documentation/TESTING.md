@@ -204,3 +204,12 @@ use `npm run test:forms` for the enabled build, isolated Worker and browser chec
 Run `npm run check --prefix workers/forms` for the dependency audit and Wrangler
 dry run. Run `npm test`, `npm run build` and `npm run test:visual:container` for
 the default site. See [FORMS.md](FORMS.md) for local review and rollback.
+
+## Local content review
+
+Run `npm run test:content` after installing the Worker dependencies as in
+[Development](DEVELOPMENT.md#local-content-dashboard). The tests use temporary
+copies, exercise stale writes, publication and restoration, and check keyboard
+selection, phone layout and forced colors. Run `npm run test:forms` as well
+when changing the shared local launcher. Keep the public screenshot checks
+and test baselines independent of dashboard images.

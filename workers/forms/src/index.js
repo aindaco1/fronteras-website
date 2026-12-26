@@ -4,7 +4,7 @@ import { verifyTurnstile } from '@dustwave/worker-core/turnstile';
 import { validateAnswers } from '../../../shared/dust-wave-platform/packages/form-core/src/contract.js';
 import { valid, starter, project, withRecipients } from './model.js';
 import { FormError, body, authorize, requireCondition, local, limit } from './access.js';
-import { configured, notice, dispatch } from './mail.js';
+import { configured, notices, dispatch } from './mail.js';
 
 const json = (data, status = 200, headers = {}) => Response.json(data, { status, headers: {
   'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', ...headers
@@ -116,7 +116,7 @@ async function publicForm(request, env) {
     SELECT ?,?,?,?,?,?,?,? FROM sponsor_form WHERE live=? AND paused=0 ON CONFLICT DO NOTHING`)
     .bind(id,version,JSON.stringify(values),now,now+retention,hash,fingerprint,
       simulate ? null : await sha256Hex(token.trim()),version)];
-  for (const recipient of form.recipients) batch.push(await notice(env,id,values.email,now,recipient));
+  batch.push(...await notices(env,id,form,values,now));
   const [insert] = await db.batch(batch);
   if (!insert.meta.changes) return await receipt() || json({ error: 'form_changed' }, 409);
   return json({ ok: true, id }, 201);

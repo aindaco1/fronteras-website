@@ -1,24 +1,42 @@
 import { createOutboxJobId, outboxRetryDelayMs } from '@dustwave/worker-core/outbox';
 import { classifyResendFailure } from '@dustwave/worker-core/resend';
+import { renderNoticeHtml } from '@dustwave/worker-core/email-notice';
 import { prepareResendEmail } from '@dustwave/worker-core/email';
 import { readBoundedJson } from '@dustwave/worker-core/response-body';
-import { withRecipients } from './model.js';
+import { project, withRecipients } from './model.js';
 import { local, requireCondition } from './access.js';
+
+const brand = {
+  name: 'Fronteras', display: 'italic', canvas: '#f7f7f7',
+  surface: '#191917', ink: '#ffffff', accent: '#39ff14'
+};
 
 export function configured(env) {
   return Boolean(env.FORM_FROM);
 }
 
-export async function notice(env, entry, replyTo, now, recipient) {
+export async function notices(env, entry, form, values, now) {
+  if (!form.recipients.length) return [];
   requireCondition(configured(env), 'mail_unavailable', 503);
-  const id = await createOutboxJobId({ kind: 'sponsor-notice', dedupeKey: entry + '/' + recipient });
-  const payload = prepareResendEmail({
-    from: env.FORM_FROM, to: [recipient], subject: 'Fronteras sponsorship inquiry',
-    text: 'New sponsorship inquiry. Reference ' + entry + '\n\n' + env.SITE_BASE + '/admin/forms/'
-  }, { replyTo });
-  return env.FORMS_DB.prepare(`INSERT INTO sponsor_mail(id,entry,recipient,payload,due)
-    SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM sponsor_entries WHERE id=?)`)
-    .bind(id, entry, recipient, JSON.stringify(payload), now, entry);
+  const detail = project(form).fields
+    .filter(field => form.include.includes(field.id) && values[field.id])
+    .map(field => ({ label: field.label, value: values[field.id] }));
+  const href = env.SITE_BASE + '/admin/forms/';
+  const html = renderNoticeHtml(brand, { heading: 'Sponsorship inquiry', blocks: [
+    ...detail, { label: 'Reference', value: entry },
+    { label: 'Open sponsor inbox', href }
+  ] });
+  const text = ['New sponsorship inquiry. Reference ' + entry,
+    ...detail.map(field => field.label + '\n' + field.value), href].join('\n\n');
+  const message = prepareResendEmail({
+    from: env.FORM_FROM, subject: 'Fronteras sponsorship inquiry', text, html
+  }, { replyTo: values.email });
+  return Promise.all(form.recipients.map(async recipient => {
+    const id = await createOutboxJobId({ kind: 'sponsor-notice', dedupeKey: entry + '/' + recipient });
+    return env.FORMS_DB.prepare(`INSERT INTO sponsor_mail(id,entry,recipient,payload,due)
+      SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM sponsor_entries WHERE id=?)`)
+      .bind(id, entry, recipient, JSON.stringify({ ...message, to: [recipient] }), now, entry);
+  }));
 }
 
 // Lease each attempt. Always reuse the original body and provider key, including after timeouts.

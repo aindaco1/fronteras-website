@@ -6,6 +6,9 @@ Website for the [Fronteras Micro-film Festival](https://fronterasmicrofilm.com),
 
 Use [Pages CMS](https://app.pagescms.org/aindaco1/fronteras-website) to edit Films, Installations, Sponsors, and Posts. The [CMS guide](documentation/CMS-GUIDE.md) covers access, editing, media preparation, and checking publication.
 
+Try the [local dashboard for Films and Sponsors](documentation/CMS-GUIDE.md#local-content-review)
+without publishing any changes.
+
 ## Quick Start
 
 Use Node.js 24 to match CI, then run:

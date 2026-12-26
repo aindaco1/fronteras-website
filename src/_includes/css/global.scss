@@ -1,4 +1,5 @@
 @use "sass:math";
+@use "../../../shared/dust-wave-platform/packages/design-core/styles/select-caret" as controls;
 @use "variables" as theme;
 
 /* -------------------- Typography Treatments -------------------- */
@@ -978,6 +979,7 @@ input {
     width: min(100%, 30rem);
     font: inherit;
   }
+  select { @include controls.select-caret; }
   input[type="checkbox"] { display: inline; width: auto; }
   button {
     min-height: 44px;
