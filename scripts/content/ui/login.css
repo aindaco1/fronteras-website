@@ -1,0 +1,15 @@
+@font-face{font-family:Mark;src:url(/admin/sega.ttf)}
+@font-face{font-family:Body;src:url(/admin/mono.woff2)}
+:root{--bg:#10100f;--paper:#191917;--accent:#39ff14;--art:url(/img/home/crt-tv-green-front.jpg)}
+a.brand{font:2rem/1 Mark,sans-serif;letter-spacing:.02em;text-decoration:none;color:var(--accent)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:linear-gradient(#02180388,#000c),var(--art) center/cover,var(--bg);color:#fff6e9;font:1rem/1.5 Body,system-ui,sans-serif;color-scheme:dark}
+main{width:min(92%,27rem);background:var(--paper);padding:clamp(18px,5vw,44px);border:1px solid #fff2e432;border-radius:2px;box-shadow:0 20px 80px #0005}
+h1{font:italic 900 2rem/1.1 Arial,sans-serif;margin:24px 0}
+input,button{display:block;width:100%;font:inherit;padding:.75rem;border:1px solid #fff4e84d;border-radius:.5rem}
+input{margin-top:6px;background:#100a0f}
+button{background:var(--accent);color:var(--bg);font-weight:650;cursor:pointer}
+button:disabled{opacity:.64;cursor:default}
+[data-turnstile]{max-width:300px;min-height:65px;margin:20px auto;text-align:center}
+p,a{font-size:.96rem}
+a{color:var(--accent);text-underline-offset:3px}

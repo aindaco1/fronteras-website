@@ -1,3 +1,4 @@
+import { account, cleanSessions, sessions } from './auth.js';
 import { sha256Hex } from '@dustwave/worker-core/crypto';
 import { stableOutboxStringify } from '@dustwave/worker-core/outbox';
 import { verifyTurnstile } from '@dustwave/worker-core/turnstile';
@@ -160,7 +161,30 @@ export async function cleanup(env, now = Date.now()) {
 
 export default {
   async fetch(request, env, ctx) {
-    try { return await route(request, env, ctx); }
+    try {
+      const url=new URL(request.url);
+      if(!local(env) && url.origin===env.SITE_BASE){
+        if(url.pathname.startsWith('/v1/admin/'))return await account(request,env,ctx);
+        if(/^\/admin\/forms(?:\/|$)/.test(url.pathname)){
+          if(!['GET','HEAD'].includes(request.method))return json({error:'method'},405);
+          const identity=await sessions(env).authorize(request);
+          if(!identity)return request.headers.get('Accept')?.includes('text/html')?
+            Response.redirect(env.SITE_BASE+'/admin/',302):json({error:'unauthorized'},401);
+          const asset=await fetch(new Request(url,{method:request.method,redirect:'manual'}));
+          const headers=new Headers(asset.headers);
+          headers.set('Cache-Control','private, no-store');
+          headers.set('Referrer-Policy','no-referrer');
+          headers.set('X-Frame-Options','DENY');
+          if(request.method==='GET'&&asset.ok&&headers.get('Content-Type')?.includes('text/html')){
+            for(const h of ['etag','content-length','content-encoding','last-modified'])headers.delete(h);
+            const head=`<meta name="csrf" content="${identity.csrfToken}"><link rel="stylesheet" href="/admin/account.css"><script type="module" src="/admin/entry.js"></script>`;
+            return new Response((await asset.text()).replace('</head>',head+'</head>'),{headers});
+          }
+          return new Response(asset.body,{headers,status:asset.status});
+        }
+      }
+      return await route(request, env, ctx);
+    }
     catch (error) {
       return error instanceof FormError
         ? json({ error: error.message }, error.status) : json({ error: 'unavailable' }, 503);
@@ -168,6 +192,7 @@ export default {
   },
   async scheduled(event, env) {
     await cleanup(env);
+    if(!local(env))await cleanSessions(env);
     await dispatch(env);
   }
 };

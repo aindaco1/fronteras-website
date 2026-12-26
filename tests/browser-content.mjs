@@ -9,7 +9,7 @@ import { contentPreview } from '../scripts/content/preview.mjs';
 
 test('local editing uses real pages and only writes to the disposable review copy', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'fronteras-test-'));
-  const { origin, dispose } = await contentPreview(18816, dir);
+  const { origin, dispose } = await contentPreview(18846, dir);
   let browser;
   t.after(async () => {
     await browser?.close();

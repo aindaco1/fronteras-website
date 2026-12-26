@@ -62,7 +62,7 @@ async function liveCatalog() {
 async function api(endpoint, body) {
   const upload = body instanceof File;
   const result = await fetch(endpointBase + endpoint, body ? {
-    method: 'POST', headers: upload ? { 'X-Collection': kind, 'X-Folder': folder } : { 'Content-Type': 'application/json' },
+    method: 'POST', headers: { 'x-dustwave-csrf': document.querySelector('meta[name=csrf]')?.content||'', ...(upload ? { 'X-Collection': kind, 'X-Folder': folder } : { 'Content-Type': 'application/json' }) },
     body: upload ? body : JSON.stringify(body)
   } : { cache: 'no-store' });
   const response = await result.json().catch(() => { throw new Error('Reopen Content to refresh your sign-in.'); });

@@ -2,7 +2,7 @@ import { notifyPublisher } from './publisher.js';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { sha256BytesHex } from '@dustwave/worker-core/crypto';
 import { readBoundedBytes } from '@dustwave/worker-core/response-body';
-import { authorize, requireCondition as require, body } from './access.js';
+import { authorize, local, requireCondition as require, body } from './access.js';
 
 const json = value => Response.json(value, { headers: { 'Cache-Control':'private, no-store' } });
 const identifier = /^(films|sponsors|installations|posts)\/[a-z0-9][\w-]{0,124}$/;
@@ -86,7 +86,7 @@ export async function publications(request,env,url) {
 
 export async function content(request,env,url) {
   const actor = await authorize(request,env);
-  require((env.CONTENT_PUBLISHERS || '').split(',').map(s => s.trim().toLowerCase()).includes(actor),'forbidden',403);
+  if(local(env))require((env.CONTENT_PUBLISHERS || '').split(',').map(s => s.trim().toLowerCase()).includes(actor),'forbidden',403);
   const db = env.FORMS_DB;
   const name = url.pathname.slice('/api/forms/admin/content/'.length);
   if (request.method === 'GET') {

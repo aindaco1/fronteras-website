@@ -1,9 +1,14 @@
 # Festival editor guide
 
-Open [Content](https://fronterasmicrofilm.com/admin/forms/content/) with your
-festival account. If you can open Forms but Content denies access, ask the
-festival administrator to check your publishing permission. For inquiries,
-recipients and branded notifications, use [Forms](FORMS.md).
+Open [Admin](https://fronterasmicrofilm.com/admin/), enter your email
+and complete Turnstile. Open the one-time email link within 15 minutes and
+continue to [Content](https://fronterasmicrofilm.com/admin/forms/content/).
+For inquiries, recipients and branded notifications, use [Forms](FORMS.md).
+Sign out from **Account** on shared devices.
+
+The festival owner can add or revoke admins in **Account**. Added admins
+can manage forms and publish content. Share the sign-in page with them
+directly. Adding an address does not send an invitation.
 
 ## Edit and publish
 

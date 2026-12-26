@@ -5,11 +5,11 @@ import { fileURLToPath } from 'node:url';
 test('Platform and Test Core remain pinned together', () => {
   assertConsumerPin({
     root: fileURLToPath(new URL('../', import.meta.url)),
-    expectedCommit: 'bfb34dbf37106917ead381bccd5e194d9481722c',
-    packages: { 'form-core': '0.2.0', 'site-shell': '0.11.0', 'test-core': '0.9.0', 'worker-core': '0.25.0', 'admin-shell': '0.28.0', 'design-core': '0.4.0' },
+    expectedCommit: '627cc59fdb5afd81c0277a4c520fb097a3d21caa',
+    packages: { 'form-core': '0.2.0', 'site-shell': '0.11.0', 'test-core': '0.9.0', 'worker-core': '0.26.0', 'admin-shell': '0.29.0', 'design-core': '0.4.0' },
     lockfiles: [{
       path: 'workers/forms/package-lock.json',
-      packages: { '../../shared/dust-wave-platform/packages/worker-core': '0.25.0' }
+      packages: { '../../shared/dust-wave-platform/packages/worker-core': '0.26.0' }
     }, { path: 'package-lock.json', packages: { 'node_modules/@playwright/test': '1.64.1' } }],
   });
 });
