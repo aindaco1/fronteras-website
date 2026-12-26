@@ -2,6 +2,31 @@
 
 For developers maintaining the Fronteras website. See [CMS-GUIDE.md](CMS-GUIDE.md) for content editing and [CONTRIBUTING.md](../CONTRIBUTING.md) for documentation conventions.
 
+## Local content dashboard
+
+Use `npm ci`, `npm ci --prefix workers/forms` and `npm run preview:content` on
+Node 24.22.1 or newer on the supported 24 line. This starts the sponsor
+preview with an additional [Content view](http://127.0.0.1:18806/admin/content/).
+The [editor walkthrough](CMS-GUIDE.md#local-content-review) covers drafts and
+rollback. The dashboard is outside Eleventy's input directory. Its local
+routes exist only when this launcher is used.
+
+The first launch makes a shallow local clone from committed HEAD, removes
+its remote and keeps review state under `.cache/content-review/`. The
+`local/` checkout records test commits. Private draft files and staged images
+live next to it. Subsequent launches reuse it. Before changing the baseline,
+stop the server, preserve any work and move that directory aside. A fresh
+launch starts from the new committed source. Never copy the review directory
+into the published site.
+
+`scripts/content/source.mjs` reads the two approved collections in
+`.pages.yml` and replaces only changed YAML values. The local service checks
+source and draft revisions, builds previews in temporary directories, and
+requires a matching preview before a local commit. The browser uses the
+pinned Admin Shell rich-text controls. Design Core supplies select spacing
+and editor containment. Hosted access and remote publication remain out of
+scope for the local launcher.
+
 ## Sponsor form
 
 See [FORMS.md](FORMS.md) for local review, Worker access, hosting and rollback.

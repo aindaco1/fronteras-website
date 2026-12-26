@@ -21,7 +21,9 @@
     "test:performance": "node scripts/validate-performance.mjs",
     "test:performance:ci": "EXPECT_FINGERPRINTED_MEDIA=true node scripts/validate-performance.mjs",
     "watch:eleventy": "ELEVENTY_ENV=development eleventy --serve",
-    "watch:sass": "npm run sass -- --watch"
+    "watch:sass": "npm run sass -- --watch",
+    "preview:content": "npm run build:forms && node scripts/content/preview.mjs",
+    "test:content": "npm run build:forms && node --test tests/content.test.mjs tests/browser-content.mjs"
   },
   "repository": {
     "type": "git",
@@ -52,7 +54,8 @@
     "markdown-it-anchor": "^10.0.0",
     "npm-run-all": "^4.1.5",
     "sass": "^2.2.0",
-    "sharp": "^0.35.3"
+    "sharp": "^0.35.3",
+    "yaml": "2.9.1"
   },
   "overrides": {
     "linkedom": {

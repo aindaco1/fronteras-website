@@ -9,7 +9,7 @@ import { edit } from './src/index.js';
 const types = { '.js':'text/javascript', '.html':'text/html; charset=utf-8', '.css':'text/css',
   '.png':'image/png', '.svg':'image/svg+xml', '.woff2':'font/woff2', '.ttf':'font/ttf',
   '.jpg':'image/jpeg', '.webp':'image/webp', '.jpeg':'image/jpeg' };
-export async function preview(port=18806) {
+export async function preview(port=18806, localContent) {
   const origin = 'http://127.0.0.1:' + port;
   const root = new URL('../../docs/', import.meta.url);
   const admin = 'festival@example.test';
@@ -22,6 +22,10 @@ export async function preview(port=18806) {
     d1Databases:['FORMS_DB'],bindings, outboundService:()=>new Response(null,{status:403}),
     serviceBindings:{ ASSETS: async request=>{
       let path = new URL(request.url).pathname;
+      if (localContent) {
+        const content = await localContent(request, path);
+        if (content) return content;
+      }
       if (path === '/') return Response.redirect(origin+'/sponsor/');
       if (path.endsWith('/')) path += 'index.html';
       try {

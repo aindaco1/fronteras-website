@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Content · Fronteras</title>
+  <script src="appearance-browser.js" data-appearance-key="fronteras.content.theme" data-appearance-theme></script>
+  <link rel="stylesheet" href="content.css">
+  <script type="module" src="content.js"></script>
+</head>
+<body>
+  <header>
+    <div class="frame">
+      <a href="#films" class="brand" aria-label="Fronteras content">Fronteras</a>
+      <nav aria-label="Admin">
+        <a href="#films" aria-current="page">Content</a>
+        <a href="/admin/forms/">Forms</a>
+      </nav>
+      <span class="local">Local preview</span>
+      <button class="theme" data-appearance-toggle aria-label="Dark mode" title="Switch appearance">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path fill="currentColor" d="M12 3a9 9 0 0 1 0 18Z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+  <main class="frame" id="app"><p role="status">Opening the festival archive…</p></main>
+  <p role="status" id="notice" hidden></p>
+  <dialog aria-labelledby="modal-title"></dialog>
+</body>
+</html>

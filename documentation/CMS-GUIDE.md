@@ -4,6 +4,7 @@ For editors managing content on the [Fronteras Micro-film Festival website](http
 
 ## Contents
 
+- [Local content review](#local-content-review)
 - [Access Pages CMS](#access-pages-cms)
 - [Save and Check Publication](#save-and-check-publication)
 - [Films](#how-to-add-or-edit-films)
@@ -12,6 +13,32 @@ For editors managing content on the [Fronteras Micro-film Festival website](http
 - [Posts](#how-to-add-or-edit-posts)
 - [Media Library](#media-library)
 - [Troubleshooting](#troubleshooting)
+
+## Local content review
+
+Pages CMS still publishes the website. The [local dashboard](http://127.0.0.1:18806/admin/content/)
+lets you try Films and Sponsors on this computer. See
+[local setup](DEVELOPMENT.md#local-content-dashboard) to start it.
+
+1. Search by title, filmmaker or organization. Filter by festival year.
+2. Open a film or sponsor. Try a different tier, switch a year, or select
+   text in a bio and apply bold, italics or a link. Use the arrow controls
+   to reorder filmmakers. Artwork can come from the local library or a
+   staged still PNG, JPEG or WebP file up to 8 MB.
+3. **Save draft** keeps changes on this computer. **Undo edits** returns
+   to the last saved state. **Discard draft** returns to the local publication.
+4. **Preview** saves pending changes, builds the page and shows both festival
+   listings. Try the phone view and compare the changed fields. Videos,
+   outgoing links and submissions are disabled in the embedded page.
+5. **Publish locally** commits the reviewed change only to the local copy.
+   **Restore previous version** makes the preceding version of an existing
+   entry available as a draft. Preview and publish it locally to restore it.
+   If another tab changes a draft, compare first. Keep a copy of both
+   versions before deciding which edits to retain.
+
+Changes to an existing film title need a separate review of installation
+links and public addresses. The pilot blocks their publication. Deletions,
+installation edits and news edits remain outside this pilot.
 
 ## Access Pages CMS
 
