@@ -32,7 +32,7 @@ export async function preview(port=18806, localContent) {
       try {
         if (!/^\/(?:sponsor\/index.html|admin\/forms\/(?:index\.html|content\/[\w./-]+)|(?:img|favicons|assets)\/[\w./-]+)$/.test(path)) throw new Error();
         let data = await readFile(new URL(path.slice(1),root));
-        if (path === '/admin/forms/index.html') {
+        if (localContent && path === '/admin/forms/index.html') {
           data = data.toString().replace(/<header>[\s\S]*?<\/header>/,dashboardHeader('forms',true));
         }
         return new Response(data,{headers:{'Content-Type':types[extname(path).toLowerCase()]||'application/octet-stream',

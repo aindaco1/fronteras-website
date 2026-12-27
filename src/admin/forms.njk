@@ -1,5 +1,5 @@
 ---
-title: Sponsorship inbox
+title: Sponsorship
 ---
 <!doctype html>
 <html lang="en">
@@ -18,12 +18,50 @@ title: Sponsorship inbox
 <body>
   {{ dashboard | safe }}
   <main class="frame sponsor-admin">
-    <div class="heading">
-      <h1>Sponsorship</h1>
-      <a class="button" href="/sponsor/" target="_blank" rel="noopener">Open sponsor page ↗</a>
+    <div class="heading edit">
+      <p role="status" tabindex="-1" class="eyebrow">Checking access…</p>
+      <h1>{{ title }}</h1>
+      <a class="button" href="/sponsor/" target="_blank" rel="noopener">Sponsor page ↗</a>
     </div>
-    <p role="status" tabindex="-1">Checking access…</p>
-    <div data-workspace></div>
+    <div data-workspace hidden>
+      <div class="collections" role="tablist" aria-label="Sponsorship">
+        <button type="button" role="tab" id="tab-edit" data-tab="edit" aria-controls="editor">Edit form</button>
+        <button type="button" role="tab" id="tab-inbox" data-tab="inbox" aria-controls="entries">Inbox</button>
+      </div>
+      <div role="tabpanel" id="editor" aria-labelledby="tab-edit" class="columns" hidden>
+        <div class="stack">
+          <section class="panel">
+            <div class="subhead">
+              <h2>Form details</h2>
+              <div class="inline actions"></div>
+            </div>
+            <div data-details></div>
+          </section>
+          <section class="panel">
+            <h2>Questions</h2>
+            <div data-questions></div>
+          </section>
+        </div>
+        <aside class="stack">
+          <details class="panel sponsor-preview" open>
+            <summary>Preview</summary>
+            <div data-sample></div>
+          </details>
+          <details class="panel versions" hidden>
+            <summary>Version history</summary>
+            <div class="inline"></div>
+          </details>
+        </aside>
+      </div>
+      <section role="tabpanel" id="entries" aria-labelledby="tab-inbox" class="panel" hidden>
+        <div class="subhead">
+          <h2>Inquiries</h2>
+          <div data-refresh></div>
+        </div>
+        <p>Responses expire after 90 days.</p>
+        <div data-entries></div>
+      </section>
+    </div>
   </main>
 </body>
 </html>

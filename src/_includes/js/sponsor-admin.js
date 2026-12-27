@@ -1,11 +1,15 @@
+import { mountAccessibleTabs } from '/admin/forms/content/tabs.js';
+import { mountUnsavedChangesGuard } from '/admin/forms/content/unsaved-changes.js';
 import { add, render } from './sponsor-fields.js';
 import { createEmailList } from './email-list.js';
 import { localizeForm, maxFields, recipientAddress, recipientLimit } from './contract.js';
 
 const root = document.querySelector('[data-workspace]');
+const find = selector => root.querySelector(selector);
 const status = document.querySelector('.sponsor-admin [role=status]');
 const endpoint = '/api/forms/admin';
 let dirty = false;
+mountUnsavedChangesGuard({ hasUnsavedChanges: () => dirty });
 
 async function request(path = '', body) {
   const response = await fetch(path === '/review' ? '/api/forms/review' : endpoint + path, {
@@ -32,20 +36,27 @@ function failure(error) {
   };
   message(messages[error.message] || 'Unable to confirm the change. Reload to check the saved version.');
 }
-function action(parent, text, task) {
+function buttonFor(parent, text, task, style = '') {
   const button = add(parent, 'button', text);
   button.type = 'button';
-  if (text === 'Publish' || text === 'Open local admin') button.className = 'primary';
-  button.onclick = async () => {
+  button.className = style;
+  button.onclick = task;
+  return button;
+}
+
+function action(parent, text, task, style) {
+  const button = buttonFor(parent, text, async () => {
+    button.disabled = true;
     root.inert = true;
     try { await task(); } catch (error) { failure(error); }
-    finally { root.inert = false; }
-  };
+    finally { root.inert = false; button.disabled = false; }
+  }, style);
   return button;
 }
 
 async function inbox(parent, before) {
   const page = await request('/entries' + (before ? '?before=' + before : ''));
+  if (!before) parent.replaceChildren();
   if (!page.entries.length && !before) add(parent,'p','No inquiries yet.');
   for (const entry of page.entries) {
     const card = add(parent, 'details');
@@ -74,132 +85,166 @@ async function inbox(parent, before) {
 }
 
 async function dashboard() {
-  const state = await request();
-  let draft = state.draft;
-  dirty = false;
-  root.replaceChildren();
-  const summary = state.live ? (state.paused ? 'Paused' : 'Published') + ' · v' + state.live : 'Unpublished';
-  status.textContent = summary + (state.preview ? ' · Local review only. No email is sent.' : '');
-  const inboxPane = add(root,'section');
-  inboxPane.className='panel';
-  const inboxHeading=add(inboxPane,'div');
-  inboxHeading.className='subhead';
-  add(inboxHeading,'h2','Inbox');
-  add(inboxPane,'p','Responses expire after 90 days.');
-  const entries = add(inboxPane,'div');
-  const refresh = () => { entries.replaceChildren(); return inbox(entries); };
-  action(inboxHeading,'Refresh inbox',refresh);
-  await refresh();
+  await loadEditor();
+  const entries = find('[data-entries]');
+  async function refresh() {
+    refreshButton.disabled = true;
+    entries.textContent = 'Loading inquiries…';
+    try {
+      await inbox(entries);
+    } catch {
+      entries.textContent = 'Unable to load inquiries. Refresh the inbox to try again.';
+    } finally { refreshButton.disabled = false; }
+  }
+  const refreshButton = buttonFor(find('[data-refresh]'),'Refresh inbox',refresh);
+  find('.sponsor-preview').open = !matchMedia('(max-width: 685px)').matches;
 
-  const section = add(root,'section');
-  section.className='panel';
-  const heading = add(section,'div');
-  heading.className='subhead';
-  add(heading,'h2','Edit form');
-  const bar = add(heading,'div');
-  bar.className='inline';
-  const columns = add(section,'div');
-  columns.className = 'sponsor-columns';
-  const editor = add(columns,'div');
-  const preview = add(columns,'aside');
-  preview.className = 'sponsor-preview';
-  add(preview,'h3','Preview');
-  const sample = add(preview,'div');
-  const redraw = () => render(sample, localizeForm(draft,'en'), true);
+  // Existing email links use the bare path for the inbox. The Forms link opens #edit.
+  const current = () => location.hash === '#edit' ? 'edit' : 'inbox';
+  const tabs = mountAccessibleTabs(root, {
+    initialTab: current(), storage: null,
+    onSelect(name) {
+      if (name !== current()) location.hash = name;
+      if (name === 'inbox' && !entries.hasChildNodes()) refresh();
+    }
+  });
+  window.addEventListener('hashchange', () => tabs.select(current()));
+  root.hidden = false;
+}
+
+async function loadEditor() {
+  const state = await request();
+  const draft = state.draft;
+  // Email inclusion is a set. Rechecking a field may change its position only.
+  const snapshot = () => JSON.stringify({...draft, include:[...draft.include].sort()});
+  const baseline = snapshot();
+  const summary = state.live ? (state.paused ? 'Paused' : 'Published') + ' · v' + state.live : 'Unpublished';
+  const bar = find('.actions');
+  bar.replaceChildren();
+  const editor = find('[data-details]');
+  const questions = find('[data-questions]');
+  const redraw = () => render(find('[data-sample]'), localizeForm(draft,'en'), true);
   function changed() {
-    dirty = true;
-    status.textContent = summary + ' · Unsaved draft';
+    dirty = snapshot() !== baseline;
+    saveButton.disabled = !dirty;
+    status.textContent = summary + (dirty ? ' · Unsaved draft' : state.preview ? ' · No email is sent' : '');
     redraw();
   }
   function edit(parent, text, obj, prop, max) {
     const label = add(parent,'label',text);
+    label.className = 'field';
     const control = add(label,max > 160 ? 'textarea' : 'input');
+    if (max > 160) control.rows = max > 400 ? 2 : 1;
     control.value = obj[prop];
     control.maxLength = max;
     control.oninput = () => { obj[prop] = control.value; changed(); };
   }
   function flag(parent, text, checked, set) {
     const label = add(parent,'label');
+    label.className = 'toggle';
     const input = add(label,'input');
     input.type = 'checkbox';
     input.checked = checked;
     label.append(' ' + text);
     input.onchange = () => { set(input.checked); changed(); };
   }
-  async function save(operation) {
+  async function save(operation, restored) {
     const writing = ['publish','save'].includes(operation);
-    if (writing && !editor.querySelector('.admin-email-list').validate()) return message('Check the notification addresses.');
+    if (writing && !restored && !recipients.validate()) return message('Check the notification addresses.');
     if (!writing && dirty) return message('Save the draft before changing availability.');
     if (operation !== 'save' && !confirm({
       publish:'Publish these fields on the sponsor page and open intake? ' + (draft.recipients.join(', ') || 'Inbox only'),
       pause:'Pause new inquiries?', resume:'Reopen the current published version?'
     }[operation])) return;
-    await request('',{operation,revision:state.revision,...(writing ? {draft} : {})});
-    await dashboard();
+    await request('',{operation,revision:state.revision,...(writing ? {draft:restored || draft} : {})});
+    await loadEditor();
     message(operation === 'save' ? 'Draft saved. The public page is unchanged.' :
       'Updated. ' + status.textContent);
   }
-  action(bar,'Save draft',() => save('save'));
-  action(bar,'Publish',() => save('publish'));
-  if (state.live) action(bar,state.paused ? 'Resume' : 'Pause',() => save(state.paused ? 'resume' : 'pause'));
+  if (state.live) action(bar,state.paused ? 'Resume' : 'Pause',() => save(state.paused ? 'resume' : 'pause'),'quiet');
+  const saveButton = action(bar,'Save draft',() => save('save'));
+  action(bar,'Publish',() => save('publish'),'primary');
+  const versions = find('.versions .inline');
+  versions.replaceChildren();
+  find('.versions').hidden = !state.versions.length;
   if (state.versions.length) {
-    const choices = add(bar,'select');
+    const choices = add(versions,'select');
     choices.setAttribute('aria-label','Version history');
     state.versions.forEach(({ version }) => choices.add(new Option('Version ' + version,version)));
-    action(bar,'Restore as draft',async () => {
+    action(versions,'Restore as draft',async () => {
       if (!confirm('Replace your current draft with the selected version?')) return;
-      draft = await request('/versions/' + choices.value);
-      drawEditor();
-      await save('save');
+      await save('save',await request('/versions/' + choices.value));
     });
   }
-  function drawEditor() {
-    editor.replaceChildren(createEmailList(document, {
-      id:'form-recipients', label:'Send submissions to', values:draft.recipients,
-      hint:'Enter up to five addresses. Each gets the selected answers and a protected inbox link. Replies go to the visitor. Leave empty for inbox only.',
-      error:'Enter up to five valid email addresses.', removeLabel:address=>'Remove ' + address,
-      limit:recipientLimit, normalize:recipientAddress, onChange:values=>{ draft.recipients=values; changed(); }
-    }));
-    edit(editor,'Optional heading',draft.title,'en',140);
-    edit(editor,'Introduction',draft.intro,'en',1000);
+  const recipients = createEmailList(document, {
+    id:'form-recipients', label:'Send submissions to', values:draft.recipients,
+    hint:'Up to five recipients get the selected answers and an inbox link. Leave blank for inbox only. Replies go to the visitor.',
+    error:'Enter up to five valid email addresses.', removeLabel:address=>'Remove ' + address,
+    limit:recipientLimit, normalize:recipientAddress, onChange:values=>{ draft.recipients=values; changed(); }
+  });
+  recipients.querySelector('input').placeholder = 'Add email address';
+  editor.replaceChildren(recipients);
+  const details = add(editor,'div');
+  details.className = 'pair';
+  edit(details,'Optional heading',draft.title,'en',140);
+  edit(details,'Send button',draft.submit,'en',60);
+  edit(details,'Introduction',draft.intro,'en',1000);
+  edit(details,'Confirmation',draft.sent,'en',1000);
+
+  function drawQuestions() {
+    questions.replaceChildren();
     draft.fields.forEach((field,index) => {
-      const box = add(editor,'fieldset');
+      const box = add(questions,'fieldset');
       const fixed = !field.id.startsWith('f_');
-      add(box,'legend',fixed ? field.id + (field.required ? ' · required' : ' · optional') : 'Question ' + (index + 1));
-      edit(box,'Label',field.label,'en',140);
-      edit(box,'Placeholder',field.placeholder,'en',160);
-      edit(box,'Help text',field.help,'en',400);
+      const name = field.id[0].toUpperCase() + field.id.slice(1);
+      add(box,'legend',fixed ? name + (field.required ? ' · required' : ' · optional') : 'Question ' + (index + 1));
+      const row = add(box,'div');
+      row.className = 'question-fields';
+      edit(row,'Label',field.label,'en',140);
+      edit(row,'Placeholder',field.placeholder,'en',160);
+      edit(row,'Help text',field.help,'en',400);
+      const options = add(box,'div');
+      options.className = 'inline';
       const exclude = () => { draft.include = draft.include.filter(id => id !== field.id); };
-      flag(box,'Include in email',draft.include.includes(field.id),checked => {
+      flag(options,'Include in email',draft.include.includes(field.id),checked => {
         if (checked) draft.include.push(field.id);
         else exclude();
       });
       if (!fixed) {
-        flag(box,'Required',field.required,checked => { field.required = checked; });
-        action(box,'Remove field',() => { exclude(); draft.fields.splice(index,1); drawEditor(); changed(); });
+        flag(options,'Required',field.required,checked => { field.required = checked; });
+        buttonFor(options,'Remove field',() => {
+          exclude();
+          draft.fields.splice(index,1);
+          drawQuestions();
+          changed();
+          questions.querySelector('.add-question').focus();
+        },'quiet');
       }
     });
+    const buttons = add(questions,'div');
+    buttons.className = 'inline';
     for (const [type,title,max] of [['text','Add question',500],['textarea','Add long answer',5000]]) {
-      action(editor,title,() => {
+      const button = buttonFor(buttons,title,() => {
         draft.fields.push({id:'f_' + crypto.randomUUID(),type,required:false,max,autocomplete:'off',
           label:{en:''},help:{en:''},placeholder:{en:''}});
-        drawEditor();changed();
-        editor.querySelector('fieldset:last-of-type input').focus();
-      }).disabled = draft.fields.length >= maxFields;
+        drawQuestions();
+        changed();
+        questions.querySelector('fieldset:last-of-type input').focus();
+      },'add-question');
+      button.disabled = draft.fields.length >= maxFields;
     }
-    edit(editor,'Send button',draft.submit,'en',60);
-    edit(editor,'Confirmation',draft.sent,'en',1000);
-    redraw();
   }
-  drawEditor();
+  drawQuestions();
+  changed();
 }
 
-window.addEventListener('beforeunload', event => {
-  if (dirty) { event.preventDefault(); event.returnValue = ''; }
-});
 dashboard().catch(error => {
   if (location.hostname === '127.0.0.1' && error.message === 'unauthorized') {
     status.textContent = 'Temporary festival inbox. Use sample data only.';
-    action(root,'Open local admin',async () => { await request('/review',{});await dashboard(); });
+    const open = action(root.parentElement,'Open local admin',async () => {
+      await request('/review',{});
+      await dashboard();
+      open.remove();
+    },'primary');
   } else failure(error);
 });

@@ -8,6 +8,17 @@ secret is shared. Form Core validates the English schema and returns only
 public fields. Worker Core provides Turnstile, email preparation, response limits
 and retry helpers. Admin Shell supplies responsive widget sizing and the multi-email input.
 
+## Dashboard tabs
+
+Choose **Forms** in the dashboard to open [Edit form](https://fronterasmicrofilm.com/admin/forms/#edit).
+Use **Inbox** to read inquiries. Links in submission emails still open the
+[inbox](https://fronterasmicrofilm.com/admin/forms/) directly. Switching between
+these tabs keeps unsaved edits. Save a draft before leaving Forms or reloading.
+
+**Preview** follows your edits. Expand it on phones. **Version history** lets
+you restore a published version as a private draft. The public form changes
+only when you publish or change its availability.
+
 ## Local review
 
 Install the pinned submodule and root dependencies as described in
@@ -19,7 +30,7 @@ npm run preview:forms
 ```
 
 Open [Sponsor](http://127.0.0.1:18806/sponsor/) and
-[Forms](http://127.0.0.1:18806/admin/forms/). Choose **Open local admin**.
+[Forms](http://127.0.0.1:18806/admin/forms/#edit). Choose **Open local admin**.
 Only loopback with the local preview configuration issues a review cookie.
 Use synthetic data. Miniflare starts with temporary D1, a fictional festival
 admin and simulated verification. Outbound mail is blocked. Restarting

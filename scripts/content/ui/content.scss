@@ -65,7 +65,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .quiet, .theme { border-color: transparent; background: none; padding: 7px 10px; }
 .frame { width: min(1216px, 91%); margin: auto; }
 header { background: #181915; color: white; }
-header .frame, nav, .inline, .heading, .subhead, .tools, .preview-bar, .meta, .years {
+header .frame, nav, .collections, .inline, .heading, .subhead, .tools, .preview-bar, .meta, .years {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -74,10 +74,10 @@ header .frame { height: 74px; }
 .brand { font: 26px/1 Sega; text-transform: uppercase; color: var(--lime); letter-spacing: .035em; }
 nav { align-self: stretch; gap: 28px; }
 header nav { margin-left: 44px; }
-nav a { display: flex; align-items: center; gap: 8px; font-weight: 600; position: relative; }
+nav a, .collections [role=tab] { display: flex; align-items: center; gap: 8px; font-weight: 600; position: relative; }
 header nav a { color: #bebfba; font-size: 15px; }
 header a[aria-current], header a:hover { color: white; }
-nav [aria-current]::after { content: ''; position: absolute; inset: auto 0 0; height: 3px; background: var(--lime); }
+nav [aria-current]::after, .collections [aria-selected=true]::after { content: ''; position: absolute; inset: auto 0 0; height: 3px; background: var(--lime); }
 .local, .meta, .badge, .eyebrow, #count {
   font: 12px var(--mono);
   letter-spacing: .025em;
@@ -90,9 +90,9 @@ header [data-account] { margin-left: auto; }
 main.frame { padding: 44px 0 72px; }
 .heading, .subhead, .meta { justify-content: space-between; }
 .collections { border-bottom: 1px solid var(--line); margin-top: 22px; gap: 32px; }
-.collections a { min-height: 54px; font-size: 17px; color: var(--muted); }
-.collections a[aria-current], .collections a:hover { color: var(--ink); }
-.collections [aria-current]::after { background: var(--ink); }
+.collections :is(a, [role=tab]) { min-height: 54px; font-size: 17px; color: var(--muted); }
+.collections :is([aria-current], [aria-selected=true], :hover) { color: var(--ink); }
+.collections :is([aria-current], [aria-selected=true])::after { background: var(--ink); }
 .collections span { background: var(--line); padding: 2px 7px; border-radius: 5px; font: 12px var(--mono); }
 .collections [aria-current] span { background: var(--lime); color: #151610; }
 .tools { margin: 24px 0; }
@@ -127,7 +127,7 @@ select { @include controls.select-caret; }
 .stack { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
 .panel { padding: clamp(18px, 2vw, 30px); }
 .field, fieldset { display: grid; gap: 8px; margin-top: 21px; font-weight: 600; font-size: 15px; }
-.field input, .field select, .rich { width: 100%; font-weight: 400; font-size: 16px; }
+.field input, .field select, .field textarea, .rich { width: 100%; font-weight: 400; font-size: 16px; }
 fieldset, legend { border: 0; padding: 0; }
 .years { margin-top: 7px; gap: 9px; }
 .years label { flex: 1; padding: 10px; border: 1px solid var(--line); border-radius: 7px; display: flex; justify-content: center; gap: 9px; align-items: center; cursor: pointer; }
@@ -188,7 +188,7 @@ pre { font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere
   .search { grid-column: 1/-1; width: 100%; }
   #count { position: absolute; clip-path: inset(50%); }
   .collections { margin-top: 6px; }
-  .collections a { min-height: 49px; font-size: 16px; }
+  .collections :is(a, [role=tab]) { min-height: 49px; font-size: 16px; }
   .edit { margin: 12px 0 20px; }
   .stack { gap: 16px; }
   .back { margin-top: -9px; }
@@ -223,30 +223,62 @@ pre { font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere
 .prose [contenteditable] { min-height: 6rem; }
 
 .sponsor-admin {
-  overflow-wrap: anywhere;
-  .heading, .subhead { flex-wrap: wrap; }
-  [role=status] { margin: 12px 0 24px; white-space: pre-wrap; }
-  [data-workspace] { display: grid; gap: 24px; justify-items: start; }
-  .panel, .sponsor-columns > * { min-width: 0; width: 100%; }
-  .subhead { margin-bottom: 14px; }
-  .sponsor-columns {
-    display: grid;
-    grid-template-columns: repeat(auto-fit,minmax(min(100%,24rem),1fr));
-    gap: clamp(16px,4vw,48px);
-    align-items: start;
-  }
-  .sponsor-preview { padding: clamp(16px,2vw,26px); background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
-  @media (min-width: 1020px) {
-    .sponsor-preview { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; }
-  }
-  label, dt { display: block; font-weight: 600; margin-top: 14px; }
-  input:not([type=checkbox]), select, textarea { display: block; width: 100%; min-width: 0; margin-top: 6px; font-size: 16px; font-weight: 400; }
-  input[type=checkbox] { min-height: auto; width: 18px; height: 18px; vertical-align: middle; }
-  textarea { min-height: 6rem; resize: vertical; }
-  fieldset { display: block; min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 10px; }
-  legend { padding-inline: 6px; }
-  dd { white-space: pre-wrap; margin: 4px 0 12px; }
-  details { padding-block: 14px; border-top: 1px solid var(--line); }
+  @include editor.admin-editor-wrap-text;
+  .edit { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; margin-block: 0; }
+  .eyebrow { grid-column: 1/-1; }
+  .subhead { flex-wrap: wrap; }
+  .collections { margin-block: 12px 20px; }
+  [role=tab] { border: 0; padding: 0; border-radius: 0; background: none; }
+  [role=tab]:focus-visible { outline-offset: -3px; }
+  .panel, .field, fieldset { min-width: 0; }
+  .panel { padding: clamp(16px, 1.6vw, 22px); }
+  .stack { gap: 16px; }
+  .field { margin: 0; gap: 5px; }
+  .pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  textarea { resize: vertical; }
+  .admin-email-list { margin: 12px 0; }
+  .admin-email-list > label { font-size: 15px; font-weight: 600; }
+  .admin-items { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .admin-items__list { max-width: 100%; }
+  .admin-items__list:empty { display: none; }
+  .admin-email-list .admin-items__item { background: var(--paper); border-color: var(--line); font-size: 15px; }
+  .admin-items__item button { min-height: 42px; }
+  .admin-email-list input.admin-items__input { margin: 0; flex: 1 1 12rem; }
+  .admin-email-list small, [data-sample] p { color: var(--muted); font-size: 14px; }
+  fieldset { gap: 6px; margin-top: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  legend { margin-bottom: 8px; font: 12px var(--mono); text-transform: uppercase; color: var(--muted); }
+  .question-fields { display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: 12px; }
+  .toggle { margin: 0; min-height: 36px; cursor: pointer; font-weight: 400; }
+  .toggle input { margin: 0; }
+  fieldset .quiet { margin-left: auto; }
+  [data-questions] > .inline, .versions .inline { margin-top: 14px; }
+  .versions select { flex: 1 1 7rem; }
   summary { cursor: pointer; }
-  .sponsor-columns button:not(.admin-items__item button) { margin: 12px 8px 0 0; }
+  aside summary { font-size: 19px; font-weight: 700; letter-spacing: -.035em; }
+  aside summary::marker { color: var(--muted); font-size: .75em; }
+  aside { align-self: start; }
+  [data-sample] > div { display: grid; gap: 12px; margin-top: 16px; }
+  [data-sample] label { display: grid; gap: 5px; font-weight: 600; font-size: 15px; }
+  [data-sample] :is(input,textarea) { width: 100%; font-size: 16px; font-weight: 400; }
+  [data-sample] .sponsor-verification { display: none; }
+  [data-sample] button { justify-self: start; }
+  #entries .subhead { margin-bottom: 8px; }
+  [data-entries] { margin-top: 16px; }
+  [data-entries] details { padding-block: 14px; border-top: 1px solid var(--line); }
+  dt { font-weight: 600; }
+  dd { white-space: pre-wrap; margin: 4px 0 12px; }
+  @media (min-width: 686px) {
+    aside { position: sticky; top: 1rem; max-height: calc(100dvh - 2rem); overflow: auto; }
+  }
+  @media (max-width: 940px) {
+    .question-fields, .pair { grid-template-columns: minmax(0,1fr); }
+  }
+  @media (max-width: 685px) {
+    .edit h1 { font-size: clamp(21px, 6.8vw, 30px); margin-top: 0; }
+    .edit .button { padding-inline: 8px; }
+    .collections { margin-block: 6px 16px; }
+    .actions button, .add-question { padding-inline: 8px; }
+    .actions { gap: 6px; }
+    .versions select { font-size: 16px; }
+  }
 }
