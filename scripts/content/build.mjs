@@ -9,6 +9,8 @@ import { collections, locationFor, inspectSource, imagePattern } from './source.
 const dest = 'docs/admin/forms/content/';
 const shell = 'shared/dust-wave-platform/packages/admin-shell/src/';
 const ui = 'scripts/content/ui/';
+const icons = readFileSync('src/_includes/components/favicons.html','utf8');
+const page = file => readFileSync(ui + file,'utf8').replace('</head>',icons + '</head>');
 mkdirSync(dest + 'library', { recursive:true });
 for (const file of ['appearance-browser.js','editor.js','editor-codec.js','editor-codec-browser.js',
   'unsaved-changes.js','unsaved-changes-browser.js']) copyFileSync(shell + file, dest + file);
@@ -16,13 +18,13 @@ copyFileSync(ui + 'content.js',dest + 'content.js');
 writeFileSync(dest + 'content.css',compile(ui + 'content.scss',{style:'compressed'}).css);
 copyFileSync('src/_includes/fonts/Sega.TTF',dest + 'sega.ttf');
 copyFileSync('node_modules/@fontsource/roboto-mono/files/roboto-mono-latin-400-normal.woff2',dest + 'mono.woff2');
-writeFileSync(dest + 'index.html',readFileSync(ui + 'index.html','utf8')
+writeFileSync(dest + 'index.html',page('index.html')
   .replace('<!-- dashboard -->',dashboardHeader('content'))
   .replace('<head>',`<head>
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">`));
-const login=readFileSync(ui+'login.html','utf8');
+const login=page('login.html');
 mkdirSync('docs/admin/enter',{recursive:true});
 writeFileSync('docs/admin/index.html',login);
 writeFileSync('docs/admin/enter/index.html',login.replace(/<h1>[\s\S]*?<\/form>/,
