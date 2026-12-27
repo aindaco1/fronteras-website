@@ -23,6 +23,15 @@ test('sponsor page, keyboard, no-script fallback, drafts and inbox on the festiv
   const admin=await open('/admin/forms/',1280);
   const click=name=>admin.getByRole('button',{name,exact:true}).click();
   await click('Open local admin');
+  await admin.getByRole('heading',{name:'Edit form'}).waitFor();
+  assert.equal(await admin.locator('header nav [aria-current=page]').innerText(),'Forms');
+  assert.equal(await admin.getByRole('link',{name:'Content',exact:true}).getAttribute('href'),'/admin/content/');
+  await admin.locator('[data-appearance-toggle]').click();
+  assert.equal(await admin.locator('html').getAttribute('data-theme'),'dark');
+  for (const width of [320,390,1280]) {
+    await admin.setViewportSize({width,height:890});
+    assert.ok(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
   await admin.getByText('alonso@dustwave.xyz',{exact:true}).waitFor();
   await admin.getByLabel('Send submissions to').fill('Team@example.test,TEAM@example.test');
   const included=admin.getByRole('checkbox',{name:'Include in email'});

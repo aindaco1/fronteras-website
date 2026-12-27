@@ -22,7 +22,7 @@ into the published site.
 ## Festival publishing
 
 The [schema](../scripts/content/collections.json) and `scripts/content/source.mjs`
-own paths, fields and validation. Admin Shell 0.29.0 handles rich text and
+own paths, fields and validation. Admin Shell 0.30.0 handles dashboard navigation, direct sign-in, rich text and
 source spans. Design Core supplies the select caret and editor bounds.
 Git remains authoritative. Keep original YAML, body markup, old gallery
 folders, nested credits and references intact. CI packages the editor,

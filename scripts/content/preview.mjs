@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { compile } from 'sass';
+import { dashboardHeader } from './ui/dashboard.mjs';
 import { preview } from '../../workers/forms/preview.mjs';
 import { workspace } from './workspace.mjs';
 import { check, ContentError } from './source.mjs';
@@ -38,11 +39,6 @@ export async function contentPreview(port = 18806, dir = '.cache/content-review'
   const shell = resolve('shared/dust-wave-platform/packages/admin-shell/src');
   const serve = async (request, path) => {
     if (!path.startsWith(prefix)) {
-      if (path === '/admin/forms/') {
-        const html = await readFile('docs/admin/forms/index.html', 'utf8');
-        return new Response(html.replace('/admin/forms/content/', '/admin/content/'),
-          { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
-      }
       // The sandbox has an opaque origin. Only public font files need CORS.
       if (/^\/assets\/fonts\/[\w.-]+\.(woff2|ttf)$/.test(path)) {
         return response(await readFile('docs' + path), mime[extname(path)], { 'Access-Control-Allow-Origin': '*' });
@@ -55,7 +51,7 @@ export async function contentPreview(port = 18806, dir = '.cache/content-review'
     try {
       check(new URL(request.url).origin === origin, 'Invalid host.', 403);
       if (!name && request.method === 'GET') {
-        return response(await readFile(ui + '/index.html'), 'text/html; charset=utf-8',
+        return response((await readFile(ui + '/index.html','utf8')).replace('<!-- dashboard -->',dashboardHeader('content',true)), 'text/html; charset=utf-8',
           { 'Set-Cookie': cookie + '; HttpOnly; SameSite=Strict; Path=' + prefix });
       }
       check(request.headers.get('Cookie')?.split(/;\s*/).includes(cookie), 'Reopen Content to start a local session.', 401);

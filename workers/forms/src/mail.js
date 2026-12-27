@@ -5,11 +5,7 @@ import { prepareResendEmail } from '@dustwave/worker-core/email';
 import { readBoundedJson } from '@dustwave/worker-core/response-body';
 import { project, withRecipients } from './model.js';
 import { local, requireCondition } from './access.js';
-
-const brand = {
-  name: 'Fronteras', display: 'italic', canvas: '#f7f7f7',
-  surface: '#191917', ink: '#ffffff', accent: '#39ff14'
-};
+import { brand } from './brand.js';
 
 export function configured(env) {
   return Boolean(env.FORM_FROM);

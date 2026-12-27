@@ -35,7 +35,7 @@ function failure(error) {
 function action(parent, text, task) {
   const button = add(parent, 'button', text);
   button.type = 'button';
-  if (text === 'Publish' || text === 'Open local admin') button.className = 'sponsor-primary';
+  if (text === 'Publish' || text === 'Open local admin') button.className = 'primary';
   button.onclick = async () => {
     root.inert = true;
     try { await task(); } catch (error) { failure(error); }
@@ -81,16 +81,23 @@ async function dashboard() {
   const summary = state.live ? (state.paused ? 'Paused' : 'Published') + ' · v' + state.live : 'Unpublished';
   status.textContent = summary + (state.preview ? ' · Local review only. No email is sent.' : '');
   const inboxPane = add(root,'section');
-  add(inboxPane,'h2','Inbox');
+  inboxPane.className='panel';
+  const inboxHeading=add(inboxPane,'div');
+  inboxHeading.className='subhead';
+  add(inboxHeading,'h2','Inbox');
   add(inboxPane,'p','Responses expire after 90 days.');
   const entries = add(inboxPane,'div');
   const refresh = () => { entries.replaceChildren(); return inbox(entries); };
-  action(inboxPane,'Refresh inbox',refresh);
+  action(inboxHeading,'Refresh inbox',refresh);
   await refresh();
 
   const section = add(root,'section');
-  add(section,'h2','Edit form');
-  const bar = add(section,'div');
+  section.className='panel';
+  const heading = add(section,'div');
+  heading.className='subhead';
+  add(heading,'h2','Edit form');
+  const bar = add(heading,'div');
+  bar.className='inline';
   const columns = add(section,'div');
   columns.className = 'sponsor-columns';
   const editor = add(columns,'div');
@@ -136,7 +143,8 @@ async function dashboard() {
   action(bar,'Publish',() => save('publish'));
   if (state.live) action(bar,state.paused ? 'Resume' : 'Pause',() => save(state.paused ? 'resume' : 'pause'));
   if (state.versions.length) {
-    const choices = add(add(bar,'label','Version history'),'select');
+    const choices = add(bar,'select');
+    choices.setAttribute('aria-label','Version history');
     state.versions.forEach(({ version }) => choices.add(new Option('Version ' + version,version)));
     action(bar,'Restore as draft',async () => {
       if (!confirm('Replace your current draft with the selected version?')) return;

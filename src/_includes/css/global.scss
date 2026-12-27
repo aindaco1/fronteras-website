@@ -963,11 +963,11 @@ input {
   min-width: 250px;
 }
 
-.footerseating:has(.sponsor-inquiry, .sponsor-admin) {
+.footerseating:has(.sponsor-inquiry) {
   grid-template-columns: minmax(0, 1fr);
 }
 .sponsor-verification { width: min(100%, 300px); }
-.sponsor-inquiry, .sponsor-admin {
+.sponsor-inquiry {
   overflow-wrap: anywhere;
   padding-bottom: 2rem;
   input, textarea, select {
@@ -1006,20 +1006,6 @@ input {
   [role="status"] { white-space: pre-wrap; }
   :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 }
-.sponsor-admin {
-  padding-top: 3rem;
-  .sponsor-columns {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-    gap: 2rem;
-    align-items: start;
-  }
-  .sponsor-preview { border: 1px solid; padding: 1rem; min-width: 0; }
-  @media only screen and (min-width: 960px) {
-    .sponsor-preview { position: sticky; top: 1rem; max-height: calc(100vh - 5rem); overflow: auto; }
-  }
-}
-
 /* ------------------- Post Hero ---------------------- */
 .artist-statement {
   font-style: italic;
