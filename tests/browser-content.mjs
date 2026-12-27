@@ -79,7 +79,7 @@ test('local editing uses real pages and only writes to the disposable review cop
   const original = await readFile(path, 'utf8');
   await page.goto(url + '#' + title);
   await page.getByText('Filmmaker 2').waitFor();
-  await click('Move filmmaker down');
+  await click('Move filmmaker 1 down');
   const bio = page.getByRole('textbox', { name: 'Bio' }).first();
   await bio.fill('A private draft');
   await bio.selectText();
@@ -176,7 +176,42 @@ test('hosted dashboard uses a private draft, review and explicit approval', asyn
     await card.waitFor();
     await card.click();
     await page.locator('#editor').waitFor();
-    await page.setViewportSize({width:390,height:850});
+    if(kind==='posts'){
+      const when=page.locator('[name=date]');
+      assert.equal(await when.getAttribute('type'),'datetime-local');
+      await when.fill('');
+      assert.equal(await when.evaluate(el=>el.validity.valueMissing),true);
+      await when.fill('2028-02-29T13:23:41');
+      await page.locator('select[name=tags]').selectOption('__other__');
+      await page.getByLabel('Custom tag').fill('festival-news');
+      await page.getByRole('button',{name:'Save draft'}).click();
+      await page.locator('#status').filter({hasText:'Draft saved'}).waitFor();
+      await page.reload();
+      assert.equal(await when.inputValue(),'2028-02-29T13:23:41');
+      assert.equal(await page.getByLabel('Custom tag').inputValue(),'festival-news');
+      await page.getByRole('button',{name:'Discard draft'}).click();
+      await page.getByRole('button',{name:'Discard draft'}).waitFor({state:'detached'});
+    }else if(kind==='installations'){
+      const all=page.locator('[name=showAllFilms]');
+      if(await all.isChecked())await all.uncheck();
+      const first=page.locator('[name=filmsScreened]').first();
+      await first.check();
+      await page.locator('[data-filter]').fill('no such film in this test');
+      assert.ok(await first.isVisible() && await first.isChecked());
+      assert.equal(await page.locator('[name=filmsScreened]:not(:checked):visible').count(),0);
+      if(!await page.locator('[data-action=revert]').isDisabled()&&await page.locator('[data-action=revert]').isVisible())await page.locator('[data-action=revert]').click();
+    }else if(kind==='films'){
+      const video=page.locator('[name=youtubeId]');
+      await video.fill('https://fake.example/Ab-cd_12345');
+      assert.equal(await video.evaluate(el=>el.validity.valid),false);
+      await video.fill('https://youtu.be/Ab-cd_12345');
+      assert.equal(await video.inputValue(),'Ab-cd_12345');
+      await page.locator('select[name=backgroundcolor]').selectOption('__other__');
+      await page.getByLabel('Hex color').fill('FF3200');
+      assert.equal(await page.locator('[type=color]').inputValue(),'#ff3200');
+      await page.getByRole('button',{name:'Undo edits'}).click();
+    }
+    await page.setViewportSize({width:320,height:850});
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),kind);
   }
   await page.getByRole('link',{name:'Forms',exact:true}).click();
@@ -198,7 +233,7 @@ test('hosted dashboard uses a private draft, review and explicit approval', asyn
   await page.frameLocator('iframe').getByText('Editorial preview',{exact:false}).waitFor();
   await click('Publish');
   await page.getByText(/Publishing · reload/).waitFor();
-  assert.equal(await db.prepare('SELECT state FROM content_drafts').first('state'),'queued');
+  assert.equal(await db.prepare('SELECT state FROM content_drafts WHERE state=\'queued\'').first('state'),'queued');
   assert.deepEqual(errors,[]);
 });
 

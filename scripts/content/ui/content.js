@@ -1,3 +1,4 @@
+import { syncVideoField } from './video-field.js';
 import { mountRichTextEditor } from './editor.js';
 import { escapeEditorAttribute as esc, sanitizeClipboardHtml, markdownToEditorHtml } from './editor-codec.js';
 import { mountUnsavedChangesGuard } from './unsaved-changes.js';
@@ -147,13 +148,33 @@ function field(name, data = values, definitions = fields()) {
     `<label><input type="checkbox" name="year" value="${y}" ${value.includes(y) ? 'checked' : ''}>${y}</label>`).join('')}</div></fieldset>`;
   if (def.type === 'image') return `<div class="field"><strong>${label}</strong>
     ${value ? `<img class="picked ${name}" src="${src(value)}" alt="${label}">` : ''}
-    <div class="inline">${button('pick:' + name, (value ? 'Change' : 'Choose') + ' image', 'secondary', 'Choose ' + label)}
-    ${!def.required && value ? button('remove:' + name, 'Remove', 'quiet') : ''}</div></div>`;
+    <div class="inline">${button('pick:' + name, (value ? 'Change' : 'Choose') + ' image', 'secondary', (value ? 'Change image' : 'Choose image') + ' · ' + def.label)}
+    ${!def.required && value ? button('remove:' + name, 'Remove', 'quiet', 'Remove image · ' + def.label) : ''}</div></div>`;
   if (def.type === 'boolean') return `<label class="toggle"><input type="checkbox" name="${name}" ${value ? 'checked' : ''}> ${label}</label>`;
-  const control = def.type === 'select' && name !== 'tags' ? `<select name="${name}">${def.options.values.map(v =>
-    option(v, v[0].toUpperCase() + v.slice(1), value)).join('')}${def.options.values.includes(value) ? '' : option(value, value || 'Choose…', value)}${def.options.creatable ? option('custom', 'Custom hex color…') : ''}</select>` :
-    `<input name="${name}" type="${name === 'url' ? 'url' : 'text'}" ${def.required ? 'required' : ''} value="${esc(value)}"
-      ${name === 'date' ? 'placeholder="YYYY-MM-DD HH:MM:SS"' : name === 'youtubeId' ? 'placeholder="11-character ID"' : name === 'instagram' ? 'placeholder="Without @"' : ''}>`;
+  const required = def.required ? 'required' : '';
+  if (name === 'date') return `<label class="field">Date and time<input name="date" type="datetime-local" step="1" required value="${esc(value.replace(' ', 'T'))}"></label>`;
+  if (name === 'description' && def.options?.maxlength) return `<label class="field">${label} (up to ${def.options.maxlength} characters)
+    <textarea rows="3" name="description" ${required} maxlength="${def.options.maxlength}">${esc(value)}</textarea></label>`;
+  if (name === 'youtubeId') return `<div class="field"><label>YouTube link or ID<input type="text" name="youtubeId" value="${esc(value)}" spellcheck="false" autocapitalize="off"></label>
+    <a data-video hidden target="_blank" rel="noopener noreferrer">Preview on YouTube ↗</a></div>`;
+  if (def.type === 'select' && def.options.creatable) {
+    const color = name === 'backgroundcolor';
+    const choices = def.options.values;
+    const custom = value && !choices.includes(value);
+    const extra = custom ? value : color ? 'f5f5f5' : '';
+    return `<div class="field"><label>${label}<select name="${name}" ${required}>
+      ${value ? '' : option('', 'Choose…', '')}${choices.map(v => option(v, v[0].toUpperCase()+v.slice(1),value)).join('')}
+      ${option('__other__', color ? 'Custom color' : 'Other', custom ? '__other__' : '')}</select></label>
+      <div class="custom-value" ${custom ? '' : 'hidden'}>
+        ${color ? `<input type="color" aria-label="Choose custom color" value="#${esc(extra)}">` : ''}
+        <label>${color ? 'Hex color' : 'Custom tag'}<input data-custom="${name}" value="${esc(extra)}" ${custom ? 'required' : 'disabled'}
+          pattern="${color ? '[a-fA-F0-9]{6}' : '[a-zA-Z0-9_\\-]+'}" spellcheck="false" autocapitalize="off"></label>
+      </div></div>`;
+  }
+  const control = def.type === 'select' ? `<select name="${name}" ${required}>${def.options.values.map(v =>
+    option(v, v[0].toUpperCase() + v.slice(1), value)).join('')}${def.options.values.includes(value) ? '' : option(value, value || 'Choose…', value)}</select>` :
+    `<input name="${name}" type="${name === 'url' ? 'url' : 'text'}" ${required} value="${esc(value)}"
+      ${name === 'instagram' ? 'placeholder="Without @"' : ''}>`;
   return `<label class="field">${label}${control}</label>`;
 }
 
@@ -161,9 +182,9 @@ function authors() {
   const definitions = fields().find(f => f.name === 'authors').fields;
   return (values.authors || []).map((row, i, list) => `<section data-author="${i}">
     <div class="subhead"><h3>Filmmaker ${i + 1}</h3><div class="inline">
-      ${i ? button('up:' + i, '↑', 'quiet', 'Move filmmaker up') : ''}
-      ${i + 1 < list.length ? button('down:' + i, '↓', 'quiet', 'Move filmmaker down') : ''}
-      ${button('delete:' + i, close, 'quiet', 'Remove filmmaker')}</div></div>
+      ${i ? button('up:' + i, '↑', 'quiet', 'Move filmmaker '+ (i+1) +' up') : ''}
+      ${i + 1 < list.length ? button('down:' + i, '↓', 'quiet', 'Move filmmaker '+ (i+1) +' down') : ''}
+      ${button('delete:' + i, close, 'quiet', 'Remove filmmaker '+ (i+1))}</div></div>
     <div class="pair">${field('name', row, definitions)}${field('instagram', row, definitions)}</div>
     ${field('bio', row, definitions)}</section>`).join('');
 }
@@ -243,12 +264,13 @@ function edit() {
     isFilm ? ['title','artistStatement','youtubeId'] : ['name','url','tier','year'];
   const gallery = installation ? `<section class="panel"><h2>Gallery</h2>
     ${(values.galleryImages || []).map((path, i) => `<div class="inline gallery"><img src="${src(path)}" alt="Image ${i + 1}">
-      ${i ? button('earlier:' + i,'↑','quiet','Move image earlier') : ''}
-      ${button('unpick:' + i, 'Remove', 'quiet')}</div>`).join('')}
+      ${i ? button('earlier:' + i,'↑','quiet','Move image '+ (i+1) +' earlier') : ''}
+      ${button('unpick:' + i, 'Remove', 'quiet', 'Remove image '+(i+1))}</div>`).join('')}
     ${button('pick:galleryImages', 'Add image', 'secondary')}</section>` : '';
   const screenings = installation ? `<section class="panel"><h2>Screenings</h2>${field('showAllFilms')}
-    <div class="screenings" ${values.showAllFilms ? 'hidden' : ''}>${collection('films').filter(i => i.sha).map(i => i.data.title).sort().map(t =>
-    `<label class="toggle"><input type="checkbox" name="filmsScreened" value="${esc(t)}" ${values.filmsScreened?.includes(t) ? 'checked' : ''}> ${esc(t)}</label>`).join('')}</div></section>` : '';
+    <div class="film-list" ${values.showAllFilms ? 'hidden' : ''}><label class="field">Filter films<input type="search" data-filter></label>
+    <div class="screenings">${collection('films').filter(i => i.sha).map(i => i.data.title).sort().map(t =>
+    `<label class="toggle"><input type="checkbox" name="filmsScreened" value="${esc(t)}" ${values.filmsScreened?.includes(t) ? 'checked' : ''}> ${esc(t)}</label>`).join('')}</div></div></section>` : '';
   const article = post ? `<section class="panel"><h2>Post text</h2><p>Galleries and embedded code stay in place. ${hosted ? 'Preview shows the editable text.' : 'Preview the page to see the complete layout.'}</p>
     ${values.body.map((_, i) => `<div class="rich prose" data-rich="body" data-index="${i}"></div>`).join('')}</section>` : '';
   app.innerHTML = `<a class="back" href="#${kind}">${back} All ${kind}</a>
@@ -278,6 +300,12 @@ function edit() {
       </aside>
     </form>`;
   for (const root of app.querySelectorAll('[data-rich]')) richText(root);
+  const video = $('[name=youtubeId]');
+  if (video) {
+    const refresh = () => syncVideoField(video, $('[data-video]'), 'youtube', 'Use a YouTube link or an 11-character ID.');
+    refresh();
+    video.oninput = refresh;
+  }
   if (current.pending) {
     $('#editor').inert = true;
     $('.actions').innerHTML = '<p role="status">Publishing · reload to check progress</p>';
@@ -285,22 +313,42 @@ function edit() {
   }
   $('#editor').onsubmit = event => event.preventDefault();
   $('#editor').oninput = ({ target }) => {
-    const key = target.name;
+    if (target.hasAttribute('data-filter')) {
+      const term = target.value.trim().toLowerCase();
+      for (const box of app.querySelectorAll('[name=filmsScreened]')) {
+        box.closest('label').hidden = !box.checked && !box.value.toLowerCase().includes(term);
+      }
+      return;
+    }
+    const key = target.name || target.dataset.custom;
+    if (target.type === 'color') {
+      const hex = $('[data-custom=backgroundcolor]');
+      hex.value = target.value.slice(1);
+      hex.dispatchEvent(new Event('input',{bubbles:true}));
+      return;
+    }
     if (!key) return;
     const data = owner(target);
     if (key === 'showAllFilms') {
       data[key] = target.checked;
-      $('.screenings').hidden = target.checked;
+      $('.film-list').hidden = target.checked;
     } else if (key === 'filmsScreened') {
       data[key] = (data[key] || []).filter(t => t !== target.value);
       if (target.checked) data[key].push(target.value);
     } else if (key === 'year') {
       data.year = Array.from(app.querySelectorAll('[name=year]:checked'), input => input.value);
-    } else if (key === 'backgroundcolor' && target.value === 'custom') {
-      const color = prompt('Custom color (6 hex digits)', 'f5f5f5');
-      if (color && /^[0-9a-f]{6}$/i.test(color)) data[key] = color;
-      edit();
+    } else if (key === 'date') {
+      const stamp = target.value.replace('T',' ');
+      data.date = stamp.length === 16 ? stamp + ':00' : stamp;
+    } else if (target.matches('select') && target.closest('.field').querySelector('[data-custom]')) {
+      const input = target.closest('.field').querySelector('[data-custom]');
+      const custom = target.value === '__other__';
+      input.closest('.custom-value').hidden = input.disabled = !custom;
+      input.required = custom;
+      data[key] = custom ? input.value : target.value;
+      if (custom) input.focus();
     } else {
+      if (target.dataset.custom === 'backgroundcolor' && target.validity.valid) $('[type=color]').value = '#'+target.value;
       const row = target.closest('[data-author]');
       const base = row ? getValues(current).authors?.[Number(row.dataset.author)] : getValues(current);
       if (!target.value && base?.[key] == null) {
@@ -331,6 +379,7 @@ function pick(key) {
     else values[key] = path;
     modal.close();
     edit();
+    $('[data-action="pick:'+key+'"]')?.focus();
   };
   modal.onclick = event => {
     const action = event.target.closest('button')?.dataset.action;
@@ -473,6 +522,15 @@ async function dispatch(action, value) {
     default: return;
   }
   edit();
+  if (action === 'remove') $('[data-action="pick:'+value+'"]')?.focus();
+  if (action === 'earlier' || action === 'unpick') {
+    const at = action === 'earlier' ? i-1 : Math.min(i,values.galleryImages.length-1);
+    ($('[data-action="unpick:'+at+'"]') || $('[data-action="pick:galleryImages"]'))?.focus();
+  }
+  if (['up','down','delete'].includes(action)) {
+    const at = action === 'delete' ? Math.min(i,values.authors.length-1) : i+(action === 'up' ? -1 : 1);
+    ($('[data-author="'+at+'"] input') || $('[data-action=add]'))?.focus();
+  }
   if (action === 'add') app.querySelector('[data-author]:last-child input')?.focus();
 }
 
