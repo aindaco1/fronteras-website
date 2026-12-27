@@ -37,14 +37,14 @@ async function mount() {
       ready('local');
       return;
     }
-    const next = window.DustWaveAdminShellTurnstile.responsiveSize(challenge);
-    if (widget !== undefined && next === size) return;
+    const options = window.DustWaveAdminShellTurnstile.options(challenge);
+    if (widget !== undefined && options.size === size) return;
     if (widget !== undefined) window.turnstile.remove(widget);
-    size = next;
+    size = options.size;
     submit.disabled = true;
     token = '';
     widget = window.turnstile.render(challenge, {
-      sitekey: view.siteKey, action: view.action, size, callback: ready,
+      sitekey: view.siteKey, action: view.action, ...options, callback: ready,
       'expired-callback': () => ready(''), 'error-callback': () => ready('')
     });
   }
