@@ -3,6 +3,7 @@ import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { readFile, readdir } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { extname } from 'node:path';
+import { dashboardHeader } from '../../scripts/content/ui/dashboard.mjs';
 import { starter } from './src/model.js';
 import { edit } from './src/index.js';
 
@@ -30,7 +31,10 @@ export async function preview(port=18806, localContent) {
       if (path.endsWith('/')) path += 'index.html';
       try {
         if (!/^\/(?:sponsor\/index.html|admin\/forms\/(?:index\.html|content\/[\w./-]+)|(?:img|favicons|assets)\/[\w./-]+)$/.test(path)) throw new Error();
-        const data = await readFile(new URL(path.slice(1),root));
+        let data = await readFile(new URL(path.slice(1),root));
+        if (path === '/admin/forms/index.html') {
+          data = data.toString().replace(/<header>[\s\S]*?<\/header>/,dashboardHeader('forms',true));
+        }
         return new Response(data,{headers:{'Content-Type':types[extname(path).toLowerCase()]||'application/octet-stream',
           'Cache-Control':'no-store','Content-Security-Policy':"connect-src 'self'; form-action 'self'; frame-ancestors 'none'"}});
       } catch { return new Response('Outside this preview',{status:404}); }

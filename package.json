@@ -9,8 +9,8 @@
     "clean:artifacts": "npm run clean && rm -rf playwright-report test-results .cache/jev .cache/jev-candidates",
     "sass": "sass --fatal-deprecation=import --style=compressed --no-source-map src/_includes/css/index.scss src/_includes/css/index.css",
     "start": "node scripts/start.js",
-    "build:forms": "SPONSOR_FORMS=true npm run build",
-    "preview:forms": "npm run build:forms && node workers/forms/preview.mjs",
+    "build:forms": "SPONSOR_FORMS=true npm run build && node scripts/content/build.mjs",
+    "preview:forms": "npm run preview:content",
     "test:forms": "npm run build:forms && npm test --prefix workers/forms && node --test tests/browser-sponsor.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:visual": "playwright test",
@@ -23,7 +23,7 @@
     "watch:eleventy": "ELEVENTY_ENV=development eleventy --serve",
     "watch:sass": "npm run sass -- --watch",
     "preview:content": "npm run build:forms && node scripts/content/preview.mjs",
-    "test:content": "npm run build:forms && node scripts/content/build.mjs && node --test tests/content.test.mjs tests/browser-content.mjs"
+    "test:content": "npm run build:forms && node --test tests/content.test.mjs tests/browser-content.mjs"
   },
   "repository": {
     "type": "git",

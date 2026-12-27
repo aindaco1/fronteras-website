@@ -1,6 +1,7 @@
 // Package only the already-public records in the build checkout. Never include the local workspace.
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, copyFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { dashboardHeader } from './ui/dashboard.mjs';
 import { compile } from 'sass';
 import sharp from 'sharp';
 import { collections, locationFor, inspectSource, imagePattern } from './source.mjs';
@@ -16,7 +17,7 @@ writeFileSync(dest + 'content.css',compile(ui + 'content.scss',{style:'compresse
 copyFileSync('src/_includes/fonts/Sega.TTF',dest + 'sega.ttf');
 copyFileSync('node_modules/@fontsource/roboto-mono/files/roboto-mono-latin-400-normal.woff2',dest + 'mono.woff2');
 writeFileSync(dest + 'index.html',readFileSync(ui + 'index.html','utf8')
-   .replace('<span class="local">Local preview</span>','<button data-account type="button">Account</button>')
+  .replace('<!-- dashboard -->',dashboardHeader('content'))
   .replace('<head>',`<head>
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="referrer" content="no-referrer">
@@ -24,10 +25,9 @@ writeFileSync(dest + 'index.html',readFileSync(ui + 'index.html','utf8')
 const login=readFileSync(ui+'login.html','utf8');
 mkdirSync('docs/admin/enter',{recursive:true});
 writeFileSync('docs/admin/index.html',login);
-writeFileSync('docs/admin/enter/index.html',login.replace('Website admin</h1>','Confirm sign-in</h1>')
-  .replace(/<label>[\s\S]*?<button /,'<button ').replace('Email me a sign-in link','Continue to dashboard')
-  .replace('Your link will be valid for 15 minutes.','Only continue if you requested this email.')
-  .replace(/<a href=.*?<\/a>/,'<a href="/admin/">Request another link</a>'));
+writeFileSync('docs/admin/enter/index.html',login.replace(/<h1>[\s\S]*?<\/form>/,
+      '<div data-sign-in data-auto-exchange><p role="status">Opening dashboard…</p></div>')
+    .replace(/<a href=.*?<\/a>/,'<a href="/admin/">Request another link</a>'));
 for(const file of ['passwordless-entry.js','api-client.js','passwordless-session.js','turnstile-browser.js'])
   copyFileSync(shell+file,'docs/admin/'+file);
 copyFileSync(ui+'entry.js','docs/admin/entry.js');

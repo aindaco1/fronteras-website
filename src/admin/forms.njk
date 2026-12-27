@@ -1,14 +1,28 @@
 ---
-layout: layouts/base.njk
-privateAdmin: true
 title: Sponsorship inbox
-backgroundcolor: 39ff14
 ---
-<main class="container sponsor-admin">
-  <h1>Sponsorship</h1>
-  <p><a href="/sponsor/">Open sponsor page</a> · <a href="/admin/forms/content/">Content</a> <button type="button" data-account hidden>Account</button></p>
-  <p role="status" tabindex="-1">Checking access…</p>
-  <div data-workspace></div>
-</main>
-{% if assetPaths.forms %}<link rel="stylesheet" href="{{ assetPaths.forms }}email-list.css">
-<script type="module" src="{{ assetPaths.forms }}sponsor-admin.js"></script>{% endif %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <title>{{ title }} · Fronteras</title>
+  <script src="/admin/forms/content/appearance-browser.js" data-appearance-key="fronteras.content.theme" data-appearance-theme></script>
+  <link rel="stylesheet" href="/admin/forms/content/content.css">
+  <link rel="stylesheet" href="{{ assetPaths.forms }}email-list.css">
+  <script type="module" src="{{ assetPaths.forms }}sponsor-admin.js"></script>
+</head>
+<body>
+  {{ dashboard | safe }}
+  <main class="frame sponsor-admin">
+    <div class="heading">
+      <h1>Sponsorship</h1>
+      <a class="button" href="/sponsor/" target="_blank" rel="noopener">Open sponsor page ↗</a>
+    </div>
+    <p role="status" tabindex="-1">Checking access…</p>
+    <div data-workspace></div>
+  </main>
+</body>
+</html>

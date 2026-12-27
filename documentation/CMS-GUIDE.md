@@ -1,8 +1,7 @@
 # Festival editor guide
 
 Open [Admin](https://fronterasmicrofilm.com/admin/), enter your email
-and complete Turnstile. Open the one-time email link within 15 minutes and
-continue to [Content](https://fronterasmicrofilm.com/admin/forms/content/).
+and complete Turnstile. Open the one-time email link within 15 minutes to open [Content](https://fronterasmicrofilm.com/admin/forms/content/).
 For inquiries, recipients and branded notifications, use [Forms](FORMS.md).
 Sign out from **Account** on shared devices.
 

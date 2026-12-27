@@ -145,7 +145,10 @@ const { url: site } = JSON.parse(await readFile(path.join(projectRoot, "src/_dat
 for (const htmlFile of htmlFiles) {
   const contents = await readFile(htmlFile, "utf8");
   const { document } = parseHTML(contents);
-  if (!document.querySelector('meta[http-equiv="refresh"]')) {
+  if (path.relative(outputDirectory, htmlFile).split(path.sep)[0] === "admin") {
+    assert.match(document.querySelector('meta[name="robots"]')?.content || "", /noindex/, htmlFile);
+    assert.equal(document.querySelector('meta[name="referrer"]')?.content, "no-referrer", htmlFile);
+  } else if (!document.querySelector('meta[http-equiv="refresh"]')) {
     assert.deepEqual(auditPageMetadata(document, htmlFile, {}), []);
     const meta = key => document.querySelector(`meta[property="og:image:${key}"]`)?.getAttribute("content");
     const image = new URL(document.querySelector('meta[property="og:image"]').getAttribute("content"));
