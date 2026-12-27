@@ -2,7 +2,7 @@ import { renderAdminNavigation } from '../../../shared/dust-wave-platform/packag
 
 export function dashboardHeader(page, local = false) {
   const content = local ? '/admin/content/' : '/admin/forms/content/';
-  const forms = '/admin/forms/';
+  const forms = '/admin/forms/#edit';
   const navigation = renderAdminNavigation([[content,'Content'],[forms,'Forms']],page === 'forms' ? forms : content,'Admin');
   return `<header>
     <div class="frame">

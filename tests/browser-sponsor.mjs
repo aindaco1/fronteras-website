@@ -23,20 +23,56 @@ test('sponsor page, keyboard, no-script fallback, drafts and inbox on the festiv
   const admin=await open('/admin/forms/',1280);
   const click=name=>admin.getByRole('button',{name,exact:true}).click();
   await click('Open local admin');
-  await admin.getByRole('heading',{name:'Edit form'}).waitFor();
+  // Existing notification links open the inbox. Dashboard navigation opens the editor.
+  const tab=name=>admin.getByRole('tab',{name,exact:true});
+  const panel=name=>admin.getByRole('tabpanel',{name,exact:true});
+  await panel('Inbox').waitFor();
+  assert.equal(await tab('Inbox').getAttribute('aria-selected'),'true');
+  assert.ok(await panel('Edit form').isHidden());
+  await tab('Inbox').press('ArrowLeft');
+  await panel('Edit form').waitFor();
+  assert.equal(new URL(admin.url()).hash,'#edit');
+  assert.ok(await panel('Inbox').isHidden());
+  await admin.reload();
+  await panel('Edit form').waitFor();
+  const save=admin.getByRole('button',{name:'Save draft'});
+  assert.ok(await save.isDisabled());
+  await admin.getByLabel('Optional heading').fill('Support the festival');
+  assert.ok(await save.isEnabled());
+  await tab('Inbox').click();
+  await tab('Edit form').click();
+  assert.equal(await admin.getByLabel('Optional heading').inputValue(),'Support the festival');
+  await admin.getByLabel('Optional heading').fill('');
+  assert.ok(await save.isDisabled());
   assert.equal(await admin.locator('header nav [aria-current=page]').innerText(),'Forms');
-  assert.equal(await admin.getByRole('link',{name:'Content',exact:true}).getAttribute('href'),'/admin/content/');
+  assert.equal(await admin.getByRole('link',{name:'Content',exact:true}).getAttribute('href'),'/admin/forms/content/');
   await admin.locator('[data-appearance-toggle]').click();
   assert.equal(await admin.locator('html').getAttribute('data-theme'),'dark');
-  for (const width of [320,390,1280]) {
+  const history=admin.getByText('Version history',{exact:true});
+  await history.click();
+  for (const width of [320,390,686,768,1024,1280]) {
     await admin.setViewportSize({width,height:890});
-    assert.ok(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    assert.ok(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),String(width));
+    const row=await admin.locator('fieldset').first().locator('input:not([type=checkbox]),textarea')
+      .evaluateAll(fields=>fields.map(f=>f.getBoundingClientRect().top));
+    assert.equal(new Set(row).size,width>=1024?1:row.length);
+    const version=await admin.getByLabel('Version history').boundingBox();
+    const restore=await admin.getByRole('button',{name:'Restore as draft'}).boundingBox();
+    if (width>=1024) assert.equal(version.y,restore.y);
+    for (const action of ['Save draft','Publish','Pause']) {
+      const box=await admin.getByRole('button',{name:action,exact:true}).boundingBox();
+      assert.ok(box.height>=44 && box.x+box.width<=width);
+    }
   }
+  await history.click();
   await admin.getByText('alonso@dustwave.xyz',{exact:true}).waitFor();
-  await admin.getByLabel('Send submissions to').fill('Team@example.test,TEAM@example.test');
   const included=admin.getByRole('checkbox',{name:'Include in email'});
   assert.equal(await included.count(),3);
   assert.ok(await included.first().isChecked());
+  await included.first().uncheck();
+  await included.first().check();
+  assert.ok(await save.isDisabled());
+  await admin.getByLabel('Send submissions to').fill('Team@example.test,TEAM@example.test');
   await included.first().uncheck();
   await click('Add question');
   assert.equal(await included.last().isChecked(),false);
@@ -67,9 +103,11 @@ test('sponsor page, keyboard, no-script fallback, drafts and inbox on the festiv
   await visitor.keyboard.press('Enter');
   await visitor.locator('[role=status]').filter({hasText:'Thank you'}).waitFor();
   assert.equal(await db.prepare('SELECT count(*) AS n FROM sponsor_entries').first('n'),1);
+  await tab('Inbox').click();
   await click('Refresh inbox');
-  await admin.locator('[data-workspace] summary').first().click();
+  await panel('Inbox').locator('summary').first().click();
   await admin.getByText('<b>Film</b>',{exact:true}).waitFor();
+  await tab('Edit form').click();
   admin.on('dialog',dialog=>dialog.accept());
   await click('Publish');
   await admin.locator('[role=status]').filter({hasText:'Updated'}).waitFor();
@@ -81,5 +119,14 @@ test('sponsor page, keyboard, no-script fallback, drafts and inbox on the festiv
   await visitor.getByLabel('Company website').waitFor();
   await admin.setViewportSize({width:375,height:900});
   assert.equal(await admin.evaluate(()=>document.documentElement.scrollWidth),375);
+  await click('Pause');
+  await click('Resume');
+  await history.click();
+  await admin.getByLabel('Version history').selectOption('1');
+  await click('Restore as draft');
+  await admin.getByText('Draft saved.',{exact:false}).waitFor();
+  assert.equal(await included.count(),3);
+  await visitor.reload();
+  await visitor.getByLabel('Company website').waitFor();
   assert.deepEqual(errors,[]);
 });

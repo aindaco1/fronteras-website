@@ -13,7 +13,7 @@ const icons = readFileSync('src/_includes/components/favicons.html','utf8');
 const page = file => readFileSync(ui + file,'utf8').replace('</head>',icons + '</head>');
 mkdirSync(dest + 'library', { recursive:true });
 for (const file of ['appearance-browser.js','editor.js','editor-codec.js','editor-codec-browser.js',
-  'unsaved-changes.js','unsaved-changes-browser.js']) copyFileSync(shell + file, dest + file);
+  'tabs.js','tabs-browser.js','unsaved-changes.js','unsaved-changes-browser.js']) copyFileSync(shell + file, dest + file);
 copyFileSync(ui + 'content.js',dest + 'content.js');
 writeFileSync(dest + 'content.css',compile(ui + 'content.scss',{style:'compressed'}).css);
 copyFileSync('src/_includes/fonts/Sega.TTF',dest + 'sega.ttf');

@@ -179,6 +179,12 @@ test('hosted dashboard uses a private draft, review and explicit approval', asyn
     await page.setViewportSize({width:390,height:850});
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),kind);
   }
+  await page.getByRole('link',{name:'Forms',exact:true}).click();
+  await page.getByRole('tabpanel',{name:'Edit form'}).waitFor();
+  assert.equal(await page.locator('header nav [aria-current]').innerText(),'Forms');
+  await page.getByRole('link',{name:'Content',exact:true}).click();
+  await page.locator('.cards').waitFor();
+  assert.equal(await page.locator('header nav [aria-current]').innerText(),'Content');
   await page.goto(url+'#sponsors/dust-wave');
   const tier = page.getByLabel('Sponsorship Tier');
   await tier.selectOption('partner');
