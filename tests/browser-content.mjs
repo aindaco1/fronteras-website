@@ -195,3 +195,14 @@ test('hosted dashboard uses a private draft, review and explicit approval', asyn
   assert.equal(await db.prepare('SELECT state FROM content_drafts').first('state'),'queued');
   assert.deepEqual(errors,[]);
 });
+
+test('sign-in, email entry, sponsorship and content pages keep the festival icons',async()=>{
+  const icons=async path=>{
+    const html=await readFile('docs/'+path+'index.html','utf8');
+    return html.match(/<link rel="(?:icon|apple-touch-icon|mask-icon)"[^>]*>/g);
+  };
+  const site=await icons('');
+  assert.ok(site?.length);
+  for(const path of ['admin/','admin/enter/','admin/forms/','admin/forms/content/'])
+    assert.deepEqual(await icons(path),site,path);
+});
