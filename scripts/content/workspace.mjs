@@ -129,7 +129,7 @@ export function workspace(folder) {
     const head = git('rev-parse', 'HEAD');
     const tmp = await mkdtemp(join(base, 'preview-'));
     try {
-      for (const path of ['src', '_11ty', '.eleventy.js', '.eleventyignore', 'package.json', '.nojekyll', 'CNAME']) {
+      for (const path of ['src', '_11ty', 'scripts/content/ui', '.eleventy.js', '.eleventyignore', 'package.json', '.nojekyll', 'CNAME']) {
         await cp(join(repo, path), join(tmp, path), { recursive: true, mode: constants.COPYFILE_FICLONE });
       }
       // Use the stylesheet that the preview server serves under its content hash.
