@@ -247,7 +247,7 @@ pre { font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere
   .admin-email-list small, [data-sample] p { color: var(--muted); font-size: 14px; }
   fieldset { gap: 6px; margin-top: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
   legend { margin-bottom: 8px; font: 12px var(--mono); text-transform: uppercase; color: var(--muted); }
-  .question-fields { display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: 12px; }
+  .question-fields { display: grid; align-items: start; grid-template-columns: 1fr 1.35fr 1fr; gap: 12px; }
   .toggle { margin: 0; min-height: 36px; cursor: pointer; font-weight: 400; }
   .toggle input { margin: 0; }
   fieldset .quiet { margin-left: auto; }
@@ -281,4 +281,14 @@ pre { font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere
     .actions { gap: 6px; }
     .versions select { font-size: 16px; }
   }
+}
+
+#editor {
+  [hidden] { display: none; }
+  .field, .field > label, input, textarea, select { min-width: 0; max-width: 100%; }
+  .field > label { display: grid; gap: 8px; }
+  .custom-value { display: flex; align-items: flex-end; gap: 12px; }
+  .custom-value [type=color] { width: 48px; height: 46px; padding: 4px; flex-shrink: 0; }
+  .custom-value label { flex: 1; min-width: 0; }
+  textarea { resize: vertical; }
 }

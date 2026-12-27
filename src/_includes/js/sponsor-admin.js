@@ -134,7 +134,7 @@ async function loadEditor() {
     const label = add(parent,'label',text);
     label.className = 'field';
     const control = add(label,max > 160 ? 'textarea' : 'input');
-    if (max > 160) control.rows = max > 400 ? 2 : 1;
+    if (max > 160) control.rows = max >= 400 ? 3 : 2;
     control.value = obj[prop];
     control.maxLength = max;
     control.oninput = () => { obj[prop] = control.value; changed(); };
@@ -212,13 +212,14 @@ async function loadEditor() {
       });
       if (!fixed) {
         flag(options,'Required',field.required,checked => { field.required = checked; });
-        buttonFor(options,'Remove field',() => {
+        const remove = buttonFor(options,'Remove field',() => {
           exclude();
           draft.fields.splice(index,1);
           drawQuestions();
           changed();
           questions.querySelector('.add-question').focus();
         },'quiet');
+        remove.setAttribute('aria-label','Remove question ' + (index + 1));
       }
     });
     const buttons = add(questions,'div');

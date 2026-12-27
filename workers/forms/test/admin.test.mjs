@@ -11,7 +11,7 @@ test('the festival owner can grant and revoke, access is isolated, and Turnstile
   }]}));
   t.after(()=>mf.dispose());
   const db=await mf.getD1Database('TEST');
-  const sql=readFileSync(new URL('../migrations/0005_admin.sql',import.meta.url),'utf8');
+  const sql=['0004_content','0005_admin'].map(name=>readFileSync(new URL('../migrations/'+name+'.sql',import.meta.url),'utf8')).join('\n');
   await db.batch(sql.split(';').filter(s=>s.trim()).map(s=>db.prepare(s)));
   const origin='https://dashboard.example.test',site=origin;
   const owners=['owner@example.test'];
@@ -71,10 +71,17 @@ test('the festival owner can grant and revoke, access is isolated, and Turnstile
     assert.equal((await call(path,add,session)).status,200);
     const editor=await signIn(user);
     assert.equal((await call(path,add,editor)).status,403);
+    const record='/api/forms/admin/content/record', draft={id:'films/preview-test',sha:null,revision:null};
+    const saved=await call(record,{...draft,op:'save',data:{title:'Preview test'}},editor);
+    assert.equal(saved.status,200);
+    draft.revision=(await saved.json()).revision;
+    const {key}=await (await call(record,{...draft,op:'preview'},editor)).json();
+    assert.equal((await call(record,{...draft,op:'publish',key},editor)).status,200);
     const page=await call('/admin/forms/content/',undefined,editor);
     assert.ok((await page.text()).includes(editor['x-dustwave-csrf']));
     assert.equal((await call(path,{op:'remove',email:user},session)).status,200);
     assert.equal((await call(path,undefined,editor)).status,401);
+    assert.equal((await call('/api/forms/admin/content/drafts',undefined,editor)).status,401);
     assert.equal((await call('/v1/admin/logout',{},session)).status,200);
     assert.equal((await call(path,undefined,session)).status,401);
   }

@@ -77,7 +77,7 @@ test('sponsor page, keyboard, no-script fallback, drafts and inbox on the festiv
   await click('Add question');
   assert.equal(await included.last().isChecked(),false);
   await included.last().check();
-  await click('Remove field');
+  await admin.getByRole('button',{name:/^Remove question [0-9]+$/}).click();
   await click('Add question');
   assert.equal(await included.last().isChecked(),false);
   await admin.locator('fieldset').last().getByLabel('Label').fill('Company website');

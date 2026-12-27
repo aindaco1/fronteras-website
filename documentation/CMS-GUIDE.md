@@ -37,14 +37,14 @@ directly. Adding an address does not send an invitation.
 Choose a festival year and a landscape still. Add each filmmaker with
 their full name, Instagram handle without `@`, and biography. Use the arrows
 to set credit order. Select text to format a biography or artist statement
-and add links. For YouTube, paste only the eleven-character video ID. Use
+and add links. Paste a YouTube link or its eleven-character ID. Use **Preview on YouTube** to check the clip before publishing. Use
 a transparent PNG for a laurel. Check contrast between the navigation
 logo, page background and artwork.
 
 ## Installations
 
 Choose a hero image, description, background, year and filmmaker credits.
-Show all films or select individual screenings from the existing film list.
+Show all films or filter the list to select individual screenings. Checked titles stay visible when you filter. For a custom background, use the color swatch or type six hex digits without the #.
 Publish new films first. Add gallery images in viewing order. Older gallery
 paths continue to work. Changes to existing film and installation titles,
 deletions and new festival years need a maintainer to check links, redirects,
@@ -59,7 +59,7 @@ both light and dark backgrounds, and verify the link after publication.
 ## Posts
 
 Give the post a descriptive title, a short summary for search and sharing
-(aim for 160 characters), and a publication date and time. Verify tags,
+(up to 160 characters), and a publication date and time. The picker preserves seconds and the clock time you enter. Choose a tag from the menu or use **Other** for a custom tag. Check the
 navigation logo, header image and any social override. The editor shows
 editable prose in order and preserves embedded code, galleries and complex
 markup. Ask a maintainer to change those sections. A future date alone

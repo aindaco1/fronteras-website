@@ -9,7 +9,7 @@ import { check, ContentError } from './source.mjs';
 import { pathToFileURL } from 'node:url';
 
 const prefix = '/admin/content/';
-const allowed = new Set(['appearance-browser.js', 'editor.js', 'editor-codec.js', 'editor-codec-browser.js',
+const allowed = new Set(['video-field.js','appearance-browser.js', 'editor.js', 'editor-codec.js', 'editor-codec-browser.js',
   'unsaved-changes.js', 'unsaved-changes-browser.js']);
 const mime = { '.gif': 'image/gif', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
   '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
